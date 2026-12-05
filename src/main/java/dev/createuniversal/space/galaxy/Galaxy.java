@@ -443,7 +443,7 @@ public final class Galaxy {
     }
 
     /** Color de un cuerpo negro a esa temperatura (aproximación de Tanner Helland). */
-    static int blackbody(double kelvin) {
+    public static int blackbody(double kelvin) {
         double t = kelvin / 100.0;
         double red;
         double green;

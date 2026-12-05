@@ -116,7 +116,7 @@ public final class Gravity {
                 return ship;
             }
         }
-        if (entity.level().dimension() != CUDimensions.SPACE) {
+        if (!CUDimensions.isSpace(entity.level().dimension())) {
             return null;
         }
         var box = new dev.ryanhcode.sable.companion.math.BoundingBox3d(entity.getBoundingBox().inflate(0.5));

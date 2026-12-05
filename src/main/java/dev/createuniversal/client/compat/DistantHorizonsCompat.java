@@ -36,7 +36,7 @@ public final class DistantHorizonsCompat {
 
     private static boolean inSpace() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.level != null && mc.level.dimension() == CUDimensions.SPACE;
+        return mc.level != null && CUDimensions.isSpace(mc.level.dimension());
     }
 
     public static void register() {

@@ -32,7 +32,7 @@ public final class SpaceGravityCompensation {
     /** Llamado desde el paso de física de Sable (ver {@link ShipAnchor#register()}). */
     public static void prePhysicsTick(SubLevelPhysicsSystem system, double timeStep) {
         ServerLevel level = system.getLevel();
-        boolean space = level.dimension() == CUDimensions.SPACE;
+        boolean space = CUDimensions.isSpace(level.dimension());
         dev.createuniversal.space.surface.PlanetSurface surface = dev.createuniversal.space.surface.PlanetSurface.byDimension(level.dimension());
         if ((!space && surface == null) || !ipaBackendActive()) {
             return;

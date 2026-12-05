@@ -30,7 +30,7 @@ public abstract class LevelSpaceClientChunkMixin {
 
     @Inject(method = "hasChunk", at = @At("HEAD"), cancellable = true, require = 0)
     private void createUniversal$spaceChunksAlwaysThere(int chunkX, int chunkZ, CallbackInfoReturnable<Boolean> cir) {
-        if (isClientSide && dimension() == CUDimensions.SPACE) {
+        if (isClientSide && CUDimensions.isSpace(dimension())) {
             cir.setReturnValue(true);
         }
     }

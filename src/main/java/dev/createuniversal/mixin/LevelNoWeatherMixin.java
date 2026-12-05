@@ -22,7 +22,7 @@ public abstract class LevelNoWeatherMixin {
 
     private boolean createUniversal$noWeather() {
         ResourceKey<Level> dim = dimension();
-        return dim == CUDimensions.SPACE || PlanetSurface.byDimension(dim) != null;
+        return CUDimensions.isSpace(dim) || PlanetSurface.byDimension(dim) != null;
     }
 
     @Inject(method = "getRainLevel", at = @At("HEAD"), cancellable = true)

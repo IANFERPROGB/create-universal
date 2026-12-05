@@ -39,7 +39,7 @@ public abstract class EntitySpaceGravityMixin {
                 return;
             }
         }
-        if (level.dimension() == CUDimensions.SPACE) {
+        if (CUDimensions.isSpace(level.dimension())) {
             cir.setReturnValue(0.0);
             return;
         }

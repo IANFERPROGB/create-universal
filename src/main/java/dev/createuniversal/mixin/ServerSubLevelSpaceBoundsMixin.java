@@ -27,6 +27,6 @@ public abstract class ServerSubLevelSpaceBoundsMixin {
     }
 
     private boolean inSpace() {
-        return ((ServerSubLevel) (Object) this).getLevel().dimension() == CUDimensions.SPACE;
+        return CUDimensions.isSpace(((ServerSubLevel) (Object) this).getLevel().dimension());
     }
 }

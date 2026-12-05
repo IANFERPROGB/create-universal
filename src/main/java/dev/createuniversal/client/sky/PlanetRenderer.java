@@ -11,6 +11,7 @@ import com.mojang.blaze3d.vertex.VertexBuffer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.createuniversal.CreateUniversal;
 import dev.createuniversal.space.SolarSystem;
+import dev.createuniversal.space.SkySystem;
 import dev.createuniversal.space.SolarSystem.Body;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -123,6 +124,53 @@ public final class PlanetRenderer {
 
     private record Item(Body body, Vec3 pos, Vec3 rel, double dist, double pixels) {}
 
+    /** El sistema que se dibuja: el solar, o el generado de la casilla del espacio profundo donde se está. */
+    private static SkySystem sys = SolarSystem.SOL;
+    /** Aspecto y texturas de los astros generados ({@link GeneratedLooks}). */
+    private static final Map<String, Look> GENERATED_LOOKS = new HashMap<>();
+    private static final Map<String, ResourceLocation> GENERATED_TEXTURES = new HashMap<>();
+
+    public static void useSystem(SkySystem system) {
+        sys = system == null ? SolarSystem.SOL : system;
+    }
+
+    public static SkySystem system() {
+        return sys;
+    }
+
+    private static Look look(String id) {
+        Look generated = GENERATED_LOOKS.get(id);
+        return generated != null ? generated : LOOKS.getOrDefault(id, AIRLESS);
+    }
+
+    /**
+     * Un astro generado: su mapa (ya subido como textura dinámica), su color de lejos y su atmósfera.
+     *
+     * @param bands   franjas de los gigantes
+     * @param airRgb  color de la luz dispersada (0 = sin aire)
+     * @param airTop  grosor de la capa de aire en radios (1,02–1,1)
+     */
+    static void registerGenerated(String id, ResourceLocation map, float[] dot, boolean bands, int airRgb, float airTop,
+                                  float airDensity) {
+        GENERATED_TEXTURES.put(id + "_hi", map);
+        DOT_COLORS.put(id, dot);
+        Atmosphere atmo = null;
+        if (airRgb != 0) {
+            // Dispersión que da ese color: más fuerte en los canales que más se ven, como la de la Tierra (azul).
+            float r = (airRgb >> 16 & 255) / 255.0F;
+            float g = (airRgb >> 8 & 255) / 255.0F;
+            float b = (airRgb & 255) / 255.0F;
+            float k = 60.0F * airDensity;
+            atmo = new Atmosphere(r * k * 0.4F + 1.0F, g * k * 0.4F + 1.0F, b * k * 0.4F + 1.0F, (airTop - 1.0F) * 0.12F,
+                    4.0F + 20.0F * airDensity, (airTop - 1.0F) * 0.06F, 0.7F, airTop, 1.0F);
+        }
+        GENERATED_LOOKS.put(id, new Look(id, null, null, null, bands ? F_BANDS : F_BUMP, bands ? 0.006F : 0.008F, 0.0F, atmo));
+    }
+
+    static boolean hasGenerated(String id) {
+        return GENERATED_LOOKS.containsKey(id);
+    }
+
     // Observador en la superficie de un astro (cielo de la Tierra, de la Luna...). Se fija antes de cada render.
     private static String homeBody;
     private static Vec3 groundUp;
@@ -211,14 +259,14 @@ public final class PlanetRenderer {
         Minecraft mc = Minecraft.getInstance();
         double tanHalfFov = 1.0 / Math.max(1e-4, projection.m11());
         double halfHeight = mc.getWindow().getHeight() * 0.5;
-        Vec3 sunPos = SolarSystem.position(SolarSystem.get("sun"), time);
+        Vec3 sunPos = sys.position(sys.sun(), time);
 
         List<Item> items = new ArrayList<>();
-        for (Body body : SolarSystem.bodies()) {
+        for (Body body : sys.bodies()) {
             if (body.id().equals(homeBody) || (hideSun && body.isSun())) {
                 continue;
             }
-            Vec3 pos = SolarSystem.position(body, time);
+            Vec3 pos = sys.position(body, time);
             Vec3 rel = pos.subtract(cam);
             double dist = rel.length();
             if (groundUp != null && rel.dot(groundUp) < -body.radius()) {
@@ -265,6 +313,8 @@ public final class PlanetRenderer {
     /** Uniformes que no cambian en todo el fotograma. */
     static void commonUniforms(float seconds, boolean farDepth) {
         shader.safeGetUniform("FarDepth").set(farDepth ? 1.0F : 0.0F);
+        float[] star = sys.starTint();
+        shader.safeGetUniform("StarColor").set(star[0], star[1], star[2]);
         shader.safeGetUniform("Occluder").set(0.0F, 0.0F, 0.0F, 0.0F);
         shader.safeGetUniform("ScatterR").set(0.0F, 0.0F, 0.0F, 0.01F);
         shader.safeGetUniform("ScatterM").set(0.0F, 0.01F, 0.7F, 0.0F);
@@ -282,7 +332,7 @@ public final class PlanetRenderer {
         Vector3f camRel = vec(it.rel().scale(-1.0 / body.radius()));
         Vector3f sunDir = vec(sunPos.subtract(it.pos()).normalize());
         VertexBuffer sphere = it.pixels() > DETAIL_PIXELS ? sphereDetailed : sphereSimple;
-        Look look = LOOKS.getOrDefault(body.id(), AIRLESS);
+        Look look = look(body.id());
         Atmosphere atmo = look.atmosphere();
 
         if (body.isSun()) {
@@ -296,7 +346,7 @@ public final class PlanetRenderer {
             return;
         }
 
-        float sunAngular = (float) (SolarSystem.get("sun").radius() / sunPos.distanceTo(it.pos()));
+        float sunAngular = (float) (sys.sun().radius() / sunPos.distanceTo(it.pos()));
         float bandShear = (float) ((time / 24000.0) * 0.015 % 1.0);
         Quaternionf tilt = orientation(body, time, false, 0.0);
         boolean rings = body.hasRings() && saturnRings != null;
@@ -365,23 +415,23 @@ public final class PlanetRenderer {
      * Sol enrojecido cerca del horizonte.
      */
     public static void drawHomeAtmosphere(Matrix4f view, Matrix4f projection, Body body, Vec3 cam, double time, float seconds) {
-        Look look = LOOKS.getOrDefault(body.id(), AIRLESS);
+        Look look = look(body.id());
         Atmosphere atmo = look.atmosphere();
         if (shader == null || atmo == null) {
             return;
         }
         ensureBuffers();
-        Vec3 pos = SolarSystem.position(body, time);
+        Vec3 pos = sys.position(body, time);
         Vec3 rel = pos.subtract(cam);
         double dist = rel.length();
         double k = SKY_DISTANCE / dist;
         Vector3f center = vec(rel.scale(k));
         float radius = (float) (body.radius() * k);
-        Vec3 sunPos = SolarSystem.position(SolarSystem.get("sun"), time);
+        Vec3 sunPos = sys.position(sys.sun(), time);
         Vector3f sunDir = vec(sunPos.subtract(pos).normalize());
         Vector3f camRel = vec(rel.scale(-1.0 / body.radius()));
         Quaternionf q = orientation(body, time, true, 0.0);
-        float sunAngular = (float) (SolarSystem.get("sun").radius() / sunPos.distanceTo(pos));
+        float sunAngular = (float) (sys.sun().radius() / sunPos.distanceTo(pos));
         scatter(atmo);
         shader.safeGetUniform("Occluder").set(0.0F, 0.0F, 0.0F, 0.0F);
         shader.safeGetUniform("Anim").set(seconds, 0.0F, 0.0F, sunAngular);
@@ -402,16 +452,16 @@ public final class PlanetRenderer {
     private static void occluder(Item it, Quaternionf q, double time) {
         Body body = it.body();
         Body best = null;
-        if (body.parent() != null && !"sun".equals(body.parent())) {
-            best = SolarSystem.get(body.parent());
+        if (body.parent() != null && !body.parent().equals(sys.sun().id())) {
+            best = sys.get(body.parent());
         } else {
-            Vec3 toSun = SolarSystem.position(SolarSystem.get("sun"), time).subtract(it.pos()).normalize();
+            Vec3 toSun = sys.position(sys.sun(), time).subtract(it.pos()).normalize();
             double bestScore = Double.MAX_VALUE;
-            for (Body moon : SolarSystem.bodies()) {
+            for (Body moon : sys.bodies()) {
                 if (!body.id().equals(moon.parent())) {
                     continue;
                 }
-                Vec3 rel = SolarSystem.position(moon, time).subtract(it.pos());
+                Vec3 rel = sys.position(moon, time).subtract(it.pos());
                 double along = rel.dot(toSun);
                 if (along <= 0.0) {
                     continue;
@@ -427,7 +477,7 @@ public final class PlanetRenderer {
             shader.safeGetUniform("Occluder").set(0.0F, 0.0F, 0.0F, 0.0F);
             return;
         }
-        Vector3f rel = toObject(q, vec(SolarSystem.position(best, time).subtract(it.pos()).scale(1.0 / body.radius())));
+        Vector3f rel = toObject(q, vec(sys.position(best, time).subtract(it.pos()).scale(1.0 / body.radius())));
         shader.safeGetUniform("Occluder").set(rel.x, rel.y, rel.z, (float) (best.radius() / body.radius()));
     }
 
@@ -586,7 +636,8 @@ public final class PlanetRenderer {
     // ---------------------------------------------------------------- texturas
 
     static ResourceLocation texture(String name) {
-        return CreateUniversal.id("textures/planet/" + name + ".png");
+        ResourceLocation generated = GENERATED_TEXTURES.get(name);
+        return generated != null ? generated : CreateUniversal.id("textures/planet/" + name + ".png");
     }
 
     /** Enlaza una textura con mipmaps y filtrado anisótropo (sin ellos, un mapa de 4096 en un planeta pequeño parpadea). */
@@ -623,7 +674,7 @@ public final class PlanetRenderer {
         preloaded = true;
         long start = System.currentTimeMillis();
         for (Body body : SolarSystem.bodies()) {
-            Look look = LOOKS.getOrDefault(body.id(), AIRLESS);
+            Look look = look(body.id());
             bind(0, (look.surface() != null ? look.surface() : body.id()) + "_hi", true);
             for (String extra : new String[] {look.night(), look.clouds(), look.normal()}) {
                 if (extra != null) {
@@ -639,7 +690,7 @@ public final class PlanetRenderer {
     /** Color medio del mapa pequeño: el color del punto de luz cuando el astro está lejos. */
     private static float[] dotColor(Body body) {
         return DOT_COLORS.computeIfAbsent(body.id(), id -> {
-            Look look = LOOKS.getOrDefault(id, AIRLESS);
+            Look look = look(id);
             ResourceLocation loc = texture((look.surface() != null ? look.surface() : id) + "_lo");
             try (InputStream in = Minecraft.getInstance().getResourceManager().open(loc); NativeImage img = NativeImage.read(in)) {
                 double r = 0, g = 0, b = 0;

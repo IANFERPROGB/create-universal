@@ -32,6 +32,7 @@ public final class CreateUniversal {
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.SuitUpgrades.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.SpaceCommands.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.galaxy.GalaxyCommands.class);
+        NeoForge.EVENT_BUS.register(dev.createuniversal.space.galaxy.StarCells.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.SpaceGate.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.ShipDestruction.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.DebrisSites.class);
@@ -80,6 +81,8 @@ public final class CreateUniversal {
                 dev.createuniversal.network.ShipCarryPayload.STREAM_CODEC, dev.createuniversal.network.ShipCarryPayload::handle);
         event.registrar("1").playToClient(dev.createuniversal.network.GravityStatePayload.TYPE,
                 dev.createuniversal.network.GravityStatePayload.STREAM_CODEC, dev.createuniversal.network.GravityStatePayload::handle);
+        event.registrar("1").playToClient(dev.createuniversal.network.GalaxySyncPayload.TYPE,
+                dev.createuniversal.network.GalaxySyncPayload.STREAM_CODEC, dev.createuniversal.network.GalaxySyncPayload::handle);
     }
 
     public static ResourceLocation id(String path) {

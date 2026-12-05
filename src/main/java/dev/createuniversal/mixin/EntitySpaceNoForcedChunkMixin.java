@@ -20,7 +20,7 @@ public abstract class EntitySpaceNoForcedChunkMixin {
     @WrapOperation(method = "setPosRaw", require = 0,
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/level/Level;getChunk(II)Lnet/minecraft/world/level/chunk/LevelChunk;"))
     private LevelChunk createUniversal$noWaitInSpace(Level level, int chunkX, int chunkZ, Operation<LevelChunk> original) {
-        if (level.dimension() == CUDimensions.SPACE) {
+        if (CUDimensions.isSpace(level.dimension())) {
             return null;
         }
         return original.call(level, chunkX, chunkZ);

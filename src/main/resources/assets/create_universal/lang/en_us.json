@@ -419,5 +419,8 @@
   "create_universal.galaxy.hazard.cold": "[cold]",
   "create_universal.galaxy.hazard.heat": "[heat]",
   "create_universal.galaxy.hazard.radiation": "[radiation]",
-  "create_universal.galaxy.hazard.corrosive": "[corrosive]"
+  "create_universal.galaxy.hazard.corrosive": "[corrosive]",
+  "create_universal.galaxy.no_cells": "There is no room for more systems in deep space",
+  "create_universal.galaxy.arrived": "You arrived at the %s system, %s light years from the Sun",
+  "create_universal.galaxy.home": "Back in the solar system"
 }

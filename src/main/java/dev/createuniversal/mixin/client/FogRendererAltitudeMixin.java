@@ -32,7 +32,7 @@ public abstract class FogRendererAltitudeMixin {
                                                                int renderDistanceChunks, float darkenWorldAmount, CallbackInfo ci) {
         // En el espacio y donde no hay aire, fondo negro siempre. Si el cliente aún no tiene el chunk de la cámara (yendo
         // deprisa), Minecraft toma el bioma de llanura y su cielo azul teñía todo un instante.
-        if (level.dimension() == dev.createuniversal.space.CUDimensions.SPACE) {
+        if (dev.createuniversal.space.CUDimensions.isSpace(level.dimension())) {
             create_universal$black();
             return;
         }

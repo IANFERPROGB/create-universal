@@ -12,7 +12,10 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import dev.createuniversal.CreateUniversal;
 import dev.createuniversal.client.compat.IrisCompat;
 import dev.createuniversal.space.CUDimensions;
+import dev.createuniversal.space.SkySystem;
 import dev.createuniversal.space.SolarSystem;
+import dev.createuniversal.space.galaxy.ClientGalaxy;
+import dev.createuniversal.space.galaxy.GeneratedSystem;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.ShaderInstance;
@@ -128,19 +131,38 @@ public final class SpaceSky {
         Minecraft mc = Minecraft.getInstance();
         double time = SpaceClock.renderTime(partialTick);
         float seconds = (float) (((mc.level != null ? mc.level.getGameTime() : 0) + partialTick) / 20.0 % 100000.0);
-        PlanetRenderer.commonUniforms(seconds, farDepth);
+        SkySystem system = systemAt(mc, cam);
+        PlanetRenderer.useSystem(system);
+        try {
+            PlanetRenderer.commonUniforms(seconds, farDepth);
 
-        if (farDepth) {
-            paintBlack();
+            if (farDepth) {
+                paintBlack();
+            }
+
+            drawBackdrop(view, projection, 1.0F, farDepth);
+
+            if (system != null) {
+                PlanetRenderer.render(view, projection, cam, time, seconds, farDepth);
+                drawLensFlare(view, projection, cam, time);
+            }
+        } finally {
+            PlanetRenderer.useSystem(SolarSystem.SOL);
         }
-
-        drawBackdrop(view, projection, 1.0F, farDepth);
-
-        PlanetRenderer.render(view, projection, cam, time, seconds, farDepth);
-
-        drawLensFlare(view, projection, cam, time);
         RenderSystem.disableBlend();
         RenderSystem.defaultBlendFunc();
+    }
+
+    /** El sistema que se ve desde ahí: el solar, o el de la casilla del espacio profundo (null entre estrellas). */
+    private static SkySystem systemAt(Minecraft mc, Vec3 cam) {
+        if (mc.level == null || mc.level.dimension() != CUDimensions.DEEP_SPACE) {
+            return SolarSystem.SOL;
+        }
+        GeneratedSystem system = ClientGalaxy.systemAt(cam.x, cam.z);
+        if (system != null) {
+            GeneratedLooks.ensure(system);
+        }
+        return system;
     }
 
     /** Con shaders: el cielo que había pintado el paquete se tapa de negro. */
@@ -248,16 +270,17 @@ public final class SpaceSky {
 
     /** Destellos en la línea entre el Sol y el centro de la pantalla, si el Sol se ve y no lo tapa ningún astro. */
     private static void drawLensFlare(Matrix4f view, Matrix4f projection, Vec3 cam, double time) {
-        SolarSystem.Body sun = SolarSystem.get("sun");
-        Vec3 sunPos = SolarSystem.position(sun, time);
+        dev.createuniversal.space.SkySystem sys = PlanetRenderer.system();
+        SolarSystem.Body sun = sys.sun();
+        Vec3 sunPos = sys.position(sun, time);
         Vec3 toSun = sunPos.subtract(cam);
         double sunDist = toSun.length();
         Vec3 dir = toSun.scale(1.0 / sunDist);
-        for (SolarSystem.Body body : SolarSystem.bodies()) {
+        for (SolarSystem.Body body : sys.bodies()) {
             if (body.isSun()) {
                 continue;
             }
-            Vec3 rel = SolarSystem.position(body, time).subtract(cam);
+            Vec3 rel = sys.position(body, time).subtract(cam);
             double along = rel.dot(dir);
             if (along > 0.0 && along < sunDist && rel.subtract(dir.scale(along)).length() < body.radius()) {
                 return; // eclipse: el Sol está tapado

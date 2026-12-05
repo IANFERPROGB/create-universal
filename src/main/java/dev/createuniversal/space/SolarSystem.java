@@ -99,6 +99,34 @@ public final class SolarSystem {
         add(new Body("triton", "neptune", 24_500, -5.877 * MOON_PERIOD_FACTOR, 224, 0, 0, 157.0, 2.2, 0, 0, false, false, 0, 0));
     }
 
+    /** El sistema solar visto como un {@link SkySystem} más. */
+    public static final SkySystem SOL = new SkySystem() {
+        @Override
+        public List<Body> bodies() {
+            return SolarSystem.bodies();
+        }
+
+        @Override
+        public Body get(String id) {
+            return SolarSystem.get(id);
+        }
+
+        @Override
+        public Body sun() {
+            return BY_ID.get("sun");
+        }
+
+        @Override
+        public Vec3 position(Body body, double time) {
+            return SolarSystem.position(body, time);
+        }
+
+        @Override
+        public double au(double blocks) {
+            return Sunlight.au(blocks);
+        }
+    };
+
     private SolarSystem() {}
 
     private static void add(Body body) {

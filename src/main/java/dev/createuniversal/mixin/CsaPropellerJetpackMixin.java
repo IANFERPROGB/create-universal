@@ -29,7 +29,7 @@ public abstract class CsaPropellerJetpackMixin {
         if (!(world instanceof Level level)) {
             return;
         }
-        if (level.dimension() == CUDimensions.SPACE) {
+        if (CUDimensions.isSpace(level.dimension())) {
             ci.cancel();
             return;
         }

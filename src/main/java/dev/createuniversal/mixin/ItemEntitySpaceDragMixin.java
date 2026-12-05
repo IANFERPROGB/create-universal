@@ -18,7 +18,7 @@ public abstract class ItemEntitySpaceDragMixin {
             at = @At(value = "INVOKE", target = "Lnet/minecraft/world/phys/Vec3;multiply(DDD)Lnet/minecraft/world/phys/Vec3;", ordinal = 0))
     private Vec3 create_universal$noDragInSpace(Vec3 velocity, double x, double y, double z) {
         ItemEntity self = (ItemEntity) (Object) this;
-        if (!self.onGround() && self.level().dimension() == CUDimensions.SPACE) {
+        if (!self.onGround() && CUDimensions.isSpace(self.level().dimension())) {
             return velocity;
         }
         return velocity.multiply(x, y, z);

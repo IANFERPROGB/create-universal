@@ -21,7 +21,7 @@ public abstract class EntitySpaceVoidMixin {
     @Inject(method = "checkBelowWorld", at = @At("HEAD"), cancellable = true)
     private void create_universal$noVoidInSpace(CallbackInfo ci) {
         Level level = level();
-        if (level != null && level.dimension() == CUDimensions.SPACE) {
+        if (level != null && CUDimensions.isSpace(level.dimension())) {
             ci.cancel();
         }
     }

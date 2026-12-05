@@ -419,5 +419,8 @@
   "create_universal.galaxy.hazard.cold": "[frío]",
   "create_universal.galaxy.hazard.heat": "[calor]",
   "create_universal.galaxy.hazard.radiation": "[radiación]",
-  "create_universal.galaxy.hazard.corrosive": "[corrosivo]"
+  "create_universal.galaxy.hazard.corrosive": "[corrosivo]",
+  "create_universal.galaxy.no_cells": "Ya no caben más sistemas en el espacio profundo",
+  "create_universal.galaxy.arrived": "Has llegado al sistema de %s, a %s años luz del Sol",
+  "create_universal.galaxy.home": "De vuelta al sistema solar"
 }

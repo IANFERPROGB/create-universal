@@ -38,7 +38,7 @@ public abstract class LevelSpaceUnloadedIsAirMixin {
 
     private boolean createUniversal$unloadedInSpace(BlockPos pos) {
         Level self = (Level) (Object) this;
-        return self instanceof ServerLevel server && server.dimension() == CUDimensions.SPACE
+        return self instanceof ServerLevel server && CUDimensions.isSpace(server.dimension())
                 && server.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4) == null;
     }
 }

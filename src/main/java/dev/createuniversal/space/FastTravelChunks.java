@@ -90,7 +90,7 @@ public final class FastTravelChunks {
      */
     private static void spaceSkip(ServerPlayer player, ServerLevel level, Vec3 pos, Vec3 velocity) {
         UUID id = player.getUUID();
-        if (level.dimension() != CUDimensions.SPACE) {
+        if (!CUDimensions.isSpace(level.dimension())) {
             SPACE_SKIP.remove(id);
             return;
         }

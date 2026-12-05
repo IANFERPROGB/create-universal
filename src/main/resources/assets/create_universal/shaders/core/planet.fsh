@@ -26,6 +26,8 @@ uniform vec4 ScatterM;
 uniform vec4 Occluder;
 uniform vec4 Anim;
 uniform vec4 Tint;
+// Color de la estrella respecto al Sol (1, 1, 1 = el Sol): enanas rojas, azules...
+uniform vec3 StarColor;
 
 in vec3 objPos;
 in vec2 texCoord;
@@ -357,7 +359,7 @@ void sunSurface() {
     col *= 0.85 + 0.3 * fbm(n * 45.0 + vec3(Anim.x * 0.05));
     float limb = 1.0 - 0.4 * (1.0 - pow(mu, 0.6));
     col = col * limb * vec3(1.0, 0.92 + 0.08 * mu, 0.8 + 0.2 * mu) * 2.2 + vec3(0.25, 0.22, 0.15) * mu;
-    fragColor = vec4(col, 1.0);
+    fragColor = vec4(col * StarColor, 1.0);
 }
 
 void sunCorona() {
@@ -371,7 +373,7 @@ void sunCorona() {
     float spikes = pow(abs(cos(ang * 2.0)), 60.0) + pow(abs(cos(ang * 2.0 + 0.785)), 90.0) * 0.5;
     corona += spikes * 0.5 * exp(-r * 0.25);
     corona *= 1.0 - smoothstep(0.8, 1.0, d);
-    fragColor = vec4(vec3(1.0, 0.85, 0.62) * corona * Tint.a, 1.0);
+    fragColor = vec4(vec3(1.0, 0.85, 0.62) * StarColor * corona * Tint.a, 1.0);
 }
 
 // ---------------------------------------------------------------- anillos

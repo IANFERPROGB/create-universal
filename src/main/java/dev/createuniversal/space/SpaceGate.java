@@ -70,7 +70,7 @@ public final class SpaceGate {
     }
 
     private static boolean isSpace(ResourceKey<Level> dim) {
-        return dim == CUDimensions.SPACE;
+        return CUDimensions.isSpace(dim);
     }
 
     private static boolean inSpace(LevelAccessor level) {

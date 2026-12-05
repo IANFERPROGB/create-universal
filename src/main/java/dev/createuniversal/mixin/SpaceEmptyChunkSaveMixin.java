@@ -26,7 +26,7 @@ public abstract class SpaceEmptyChunkSaveMixin {
 
     @Inject(method = "save(Lnet/minecraft/world/level/chunk/ChunkAccess;)Z", at = @At("HEAD"), cancellable = true, require = 0)
     private void createUniversal$skipEmptySpaceChunk(ChunkAccess chunk, CallbackInfoReturnable<Boolean> cir) {
-        if (level.dimension() != CUDimensions.SPACE || !chunk.getBlockEntitiesPos().isEmpty()) {
+        if (!CUDimensions.isSpace(level.dimension()) || !chunk.getBlockEntitiesPos().isEmpty()) {
             return;
         }
         for (LevelChunkSection section : chunk.getSections()) {

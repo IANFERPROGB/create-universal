@@ -9,7 +9,7 @@ public final class NoDisassemblyInSpace {
     private NoDisassemblyInSpace() {}
 
     public static boolean blocked(Level level) {
-        return level != null && level.dimension() == CUDimensions.SPACE;
+        return level != null && CUDimensions.isSpace(level.dimension());
     }
 
     /** Error que ven los jugadores en el Ensamblador de física o al usar el Assembler Stick. */

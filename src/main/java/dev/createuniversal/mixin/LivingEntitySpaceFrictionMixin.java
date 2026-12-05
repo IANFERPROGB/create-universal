@@ -17,7 +17,7 @@ public abstract class LivingEntitySpaceFrictionMixin {
     @Inject(method = "shouldDiscardFriction", at = @At("RETURN"), cancellable = true)
     private void create_universal$noAirFrictionInSpace(CallbackInfoReturnable<Boolean> cir) {
         LivingEntity self = (LivingEntity) (Object) this;
-        if (!cir.getReturnValueZ() && !self.onGround() && self.level().dimension() == CUDimensions.SPACE) {
+        if (!cir.getReturnValueZ() && !self.onGround() && CUDimensions.isSpace(self.level().dimension())) {
             cir.setReturnValue(true);
         }
     }

@@ -28,7 +28,7 @@ public abstract class SubLevelPhysicsSystemMixin {
             at = @At(value = "INVOKE", target = "Ldev/ryanhcode/sable/api/physics/PhysicsPipeline;init(Lorg/joml/Vector3dc;D)V"),
             index = 0)
     private Vector3dc create_universal$zeroGravityInSpace(Vector3dc gravity) {
-        if (level.dimension() != CUDimensions.SPACE) {
+        if (!CUDimensions.isSpace(level.dimension())) {
             return gravity;
         }
         CreateUniversal.LOGGER.info("Motor de física del espacio: gravedad recibida {} -> se fuerza a 0", gravity);

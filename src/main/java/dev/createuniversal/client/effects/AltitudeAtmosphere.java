@@ -33,7 +33,7 @@ public final class AltitudeAtmosphere {
     /** Para AtmosphericsCompat: en el espacio, en la Luna y en Marte (tienen su cielo propio), o ya muy arriba, se apaga. */
     public static boolean atmosphericsShouldBeOff() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.level != null && (mc.level.dimension() == CUDimensions.SPACE || fade() > 0.6F
+        return mc.level != null && (CUDimensions.isSpace(mc.level.dimension()) || fade() > 0.6F
                 || dev.createuniversal.space.surface.PlanetSurface.byDimension(mc.level.dimension()) != null);
     }
 }

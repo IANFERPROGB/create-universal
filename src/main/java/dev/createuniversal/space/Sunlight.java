@@ -34,15 +34,18 @@ public final class Sunlight {
 
     /** ¿Es una dimensión del mod (espacio o un astro)? En el resto se deja la luz de Minecraft. */
     public static boolean handles(Level level) {
-        return level.dimension() == CUDimensions.SPACE || PlanetSurface.byDimension(level.dimension()) != null;
+        return CUDimensions.isSpace(level.dimension()) || PlanetSurface.byDimension(level.dimension()) != null;
     }
 
     /** El Sol visto desde ese punto (coordenadas del mundo, fuera de las naves), o null fuera del espacio y los astros. */
     public static Sun at(Level level, Vec3 pos) {
         double time = SpaceLayout.time(level);
+        if (level.dimension() == CUDimensions.DEEP_SPACE) {
+            return deepSpace(level, pos, time);
+        }
         SolarSystem.Body sunBody = SolarSystem.get("sun");
         Vec3 sunPos = SolarSystem.position(sunBody, time);
-        if (level.dimension() == CUDimensions.SPACE) {
+        if (CUDimensions.isSpace(level.dimension())) {
             Vec3 d = sunPos.subtract(pos);
             double watts = SOLAR_CONSTANT / sq(au(d.length()));
             if (eclipsed(pos, sunPos, null, time)) {
@@ -74,6 +77,20 @@ public final class Sunlight {
             watts = 0.0;
         }
         return new Sun(dir, watts, air, true);
+    }
+
+    /** En el espacio profundo, la estrella de la casilla: su luminosidad a la distancia real (UA); entre estrellas, nada. */
+    private static Sun deepSpace(Level level, Vec3 pos, double time) {
+        SkySystem system = level instanceof net.minecraft.server.level.ServerLevel server
+                ? dev.createuniversal.space.galaxy.StarCells.systemAt(server.getServer(), pos.x, pos.z)
+                : dev.createuniversal.space.galaxy.ClientGalaxy.systemAt(pos.x, pos.z);
+        if (system == null) {
+            return new Sun(new Vector3d(0, 1, 0), 0.0, false, false);
+        }
+        Vec3 d = system.position(system.sun(), time).subtract(pos);
+        double watts = SOLAR_CONSTANT * system.luminosity() / sq(system.au(d.length()));
+        Vec3 n = d.normalize();
+        return new Sun(new Vector3d(n.x, n.y, n.z), watts, false, false);
     }
 
     /**
