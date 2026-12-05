@@ -30,7 +30,7 @@ import java.util.List;
  *
  * <ul>
  *   <li>Alcance según el núcleo: {@link #rangeLy} (10, 25 o 50 años luz).</li>
- *   <li>Gasta {@link #cellsFor} células de salto: una por cada 5 años luz o fracción.</li>
+ *   <li>Gasta combustible de salto: {@link #MB_PER_LY} mB por año luz ({@link #fuelFor}).</li>
  *   <li>Solo en el espacio abierto: en el sistema solar o en la casilla de una estrella, lejos de cualquier astro o campo
  *       de rocas (la misma zona donde funciona el crucero), con el motor girando a 128 RPM o más.</li>
  *   <li>Carga {@link #CHARGE_TICKS} ticks (20 s) con efectos; si algo falla mientras, se cancela sin gastar nada.</li>
@@ -40,6 +40,7 @@ import java.util.List;
 public final class StarJump {
     public static final int CHARGE_TICKS = 400;
     public static final String SOL = "sol";
+    public static final int MB_PER_LY = 100;
     private static final double SOL_EDGE = 1_050_000.0;
 
     private StarJump() {}
@@ -53,8 +54,9 @@ public final class StarJump {
         };
     }
 
-    public static int cellsFor(double ly) {
-        return Math.max(1, (int) Math.ceil(ly / 5.0));
+    /** Combustible de salto (mB) para {@code ly} años luz. */
+    public static int fuelFor(double ly) {
+        return Math.max(MB_PER_LY, (int) Math.ceil(ly * MB_PER_LY));
     }
 
     /** Dónde está la nave en la galaxia (años luz), o null si no está en el espacio. */
@@ -124,9 +126,9 @@ public final class StarJump {
         if (ly > rangeLy(drive.coreTier())) {
             return Component.translatable("create_universal.jump.out_of_range", fmt(ly), fmt(rangeLy(drive.coreTier())));
         }
-        int cells = cellsFor(ly);
-        if (drive.cells() < cells) {
-            return Component.translatable("create_universal.jump.no_fuel", cells, drive.cells());
+        int fuel = fuelFor(ly);
+        if (drive.fuel() < fuel) {
+            return Component.translatable("create_universal.jump.no_fuel", fuel, drive.fuel());
         }
         return null;
     }
@@ -222,7 +224,7 @@ public final class StarJump {
         if (destination == null) {
             return;
         }
-        drive.useCells(cellsFor(ly));
+        drive.useFuel(fuelFor(ly));
         drive.finishJump();
         level.playSound(null, drive.getBlockPos(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1.5F, 0.5F);
         boolean moved = ShipTransfer.transfer(root, destination, arrival, new CompoundTag(), TransitionEffectPayload.JUMP);

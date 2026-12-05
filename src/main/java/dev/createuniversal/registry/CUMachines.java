@@ -102,9 +102,7 @@ public final class CUMachines {
         ITEMS.register("cruise_drive", () -> new BlockItem(CRUISE_DRIVE.get(), new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
     }
 
-    // Salto interestelar (1.1.0-alpha.3, D97, D98, D100): combustible y núcleos que se ponen en el Motor de crucero.
-    public static final net.neoforged.neoforge.registries.DeferredItem<Item> JUMP_CELL = ITEMS.register("jump_cell",
-            () -> new Item(new Item.Properties().rarity(net.minecraft.world.item.Rarity.UNCOMMON)));
+    // Salto interestelar (1.1.0-alpha.3, D97, D100): núcleos que se ponen en el Motor de crucero (el combustible, en CUFluids).
     public static final net.neoforged.neoforge.registries.DeferredItem<Item> INTERSTELLAR_CORE_1 = ITEMS.register("interstellar_core_1",
             () -> new Item(new Item.Properties().stacksTo(1).rarity(net.minecraft.world.item.Rarity.RARE)));
     public static final net.neoforged.neoforge.registries.DeferredItem<Item> INTERSTELLAR_CORE_2 = ITEMS.register("interstellar_core_2",
@@ -143,9 +141,9 @@ public final class CUMachines {
         BLOCKS.register(modBus);
         ITEMS.register(modBus);
         BLOCK_ENTITIES.register(modBus);
-        // Las células de salto entran en el Motor de crucero por embudos, tolvas y conductos.
+        // El combustible de salto entra en el Motor de crucero por tuberías de Create.
         modBus.addListener((net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent e) -> e.registerBlockEntity(
-                net.neoforged.neoforge.capabilities.Capabilities.ItemHandler.BLOCK, CRUISE_DRIVE_BE.get(), (be, side) -> be.fuel()));
+                net.neoforged.neoforge.capabilities.Capabilities.FluidHandler.BLOCK, CRUISE_DRIVE_BE.get(), (be, side) -> be.tank()));
         modBus.addListener((FMLCommonSetupEvent e) -> e.enqueueWork(() -> {
             // 16 SU por RPM: 2.048 SU a 128 RPM (D42).
             BlockStressValues.IMPACTS.register(ORBITAL_STABILIZER.get(), () -> 16.0);

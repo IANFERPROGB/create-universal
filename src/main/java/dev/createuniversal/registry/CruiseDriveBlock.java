@@ -28,8 +28,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * Motor de crucero (alpha.12.4, D95): eje de Create que lo atraviesa; ver {@link CruiseDriveBlockEntity}.
  *
  * <p>Salto interestelar (1.1.0-alpha.3): clic derecho con un núcleo interestelar lo pone (y devuelve el que hubiera), con
- * células de salto las carga, con la mano vacía abre el mapa de la galaxia y agachado con la mano vacía saca el núcleo
- * (o, sin núcleo, las células).
+ * un cubo de combustible de salto llena el depósito, con la mano vacía abre el mapa de la galaxia y agachado con la mano
+ * vacía saca el núcleo.
  */
 public class CruiseDriveBlock extends RotatedPillarKineticBlock implements IBE<CruiseDriveBlockEntity> {
     public CruiseDriveBlock(Properties properties) {
@@ -67,18 +67,15 @@ public class CruiseDriveBlock extends RotatedPillarKineticBlock implements IBE<C
             }
             return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
-        if (stack.is(CUMachines.JUMP_CELL.get())) {
-            if (!level.isClientSide) {
-                withBlockEntityDo(level, pos, be -> {
-                    ItemStack rest = be.fuel().insertItem(0, stack.copy(), false);
-                    if (!player.getAbilities().instabuild) {
-                        stack.setCount(rest.getCount());
-                    }
-                    player.displayClientMessage(Component.translatable("create_universal.jump.cells", be.cells()), true);
-                });
-                level.playSound(null, pos, SoundEvents.ITEM_FRAME_ADD_ITEM, SoundSource.BLOCKS, 1.0F, 0.8F);
+        if (net.neoforged.neoforge.fluids.FluidUtil.getFluidHandler(stack).isPresent()) {
+            CruiseDriveBlockEntity be = getBlockEntity(level, pos);
+            if (be != null && net.neoforged.neoforge.fluids.FluidUtil.interactWithFluidHandler(player, hand, be.tank())) {
+                if (!level.isClientSide) {
+                    player.displayClientMessage(Component.translatable("create_universal.jump.fuel", be.fuel(),
+                            CruiseDriveBlockEntity.TANK), true);
+                }
+                return ItemInteractionResult.sidedSuccess(level.isClientSide);
             }
-            return ItemInteractionResult.sidedSuccess(level.isClientSide);
         }
         return ItemInteractionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
     }
@@ -97,7 +94,7 @@ public class CruiseDriveBlock extends RotatedPillarKineticBlock implements IBE<C
             return InteractionResult.PASS;
         }
         if (player.isShiftKeyDown()) {
-            ItemStack out = be.coreTier() > 0 ? be.swapCore(0) : be.fuel().extractItem(0, 64, false);
+            ItemStack out = be.coreTier() > 0 ? be.swapCore(0) : ItemStack.EMPTY;
             if (!out.isEmpty()) {
                 player.getInventory().placeItemBackInInventory(out);
                 level.playSound(null, pos, SoundEvents.ITEM_FRAME_REMOVE_ITEM, SoundSource.BLOCKS, 1.0F, 0.8F);
@@ -112,7 +109,7 @@ public class CruiseDriveBlock extends RotatedPillarKineticBlock implements IBE<C
             var ship = dev.ryanhcode.sable.Sable.HELPER.getContaining(level, pos);
             Vec3 where = ship != null ? ship.logicalPose().transformPosition(Vec3.atCenterOf(pos)) : Vec3.atCenterOf(pos);
             StarJump.Origin origin = StarJump.origin(server, where);
-            PacketDistributor.sendToPlayer(sp, new OpenJumpScreenPayload(pos, be.coreTier(), be.cells(),
+            PacketDistributor.sendToPlayer(sp, new OpenJumpScreenPayload(pos, be.coreTier(), be.fuel(),
                     origin == null ? "" : origin.key(), origin == null ? 0 : origin.x(), origin == null ? 0 : origin.y(),
                     origin == null ? 0 : origin.z()));
         }

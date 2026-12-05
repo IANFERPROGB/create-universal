@@ -14,10 +14,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
 import net.minecraft.world.item.ItemStack;
+import net.neoforged.neoforge.fluids.capability.IFluidHandler;
+import net.neoforged.neoforge.fluids.capability.templates.FluidTank;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
-import net.neoforged.neoforge.items.IItemHandler;
-import net.neoforged.neoforge.items.ItemStackHandler;
 
 import java.util.List;
 import java.util.Locale;
@@ -27,24 +27,21 @@ import java.util.Locale;
  * propulsores de su nave empujan ×4 ({@link CruiseDrives}). Gasta 64 SU por RPM (8.192 SU a 128 RPM).
  *
  * <p>Con un núcleo interestelar (1.1.0-alpha.3) también salta a otras estrellas ({@link StarJump}): el núcleo se pone con
- * clic derecho, las células de salto entran por clic derecho o por embudos y tolvas (un hueco de 64).
+ * clic derecho y el combustible de salto llena su depósito de {@link #TANK} mB por tuberías de Create o con cubos.
  */
 public class CruiseDriveBlockEntity extends KineticBlockEntity {
     public static final float MIN_RPM = 128.0F;
+    /** Depósito de combustible de salto: 8 cubos (80 años luz). */
+    public static final int TANK = 8_000;
 
     public enum Status { NOT_ON_SHIP, NOT_IN_SPACE, TOO_SLOW, NEAR, ACTIVE }
 
     private Status status = Status.NOT_ON_SHIP;
     private int timer;
     private int coreTier;
-    private final ItemStackHandler fuel = new ItemStackHandler(1) {
+    private final FluidTank tank = new FluidTank(TANK, fluid -> fluid.is(CUFluids.JUMP_FUEL.source.get())) {
         @Override
-        public boolean isItemValid(int slot, ItemStack stack) {
-            return stack.is(CUMachines.JUMP_CELL.get());
-        }
-
-        @Override
-        protected void onContentsChanged(int slot) {
+        protected void onContentsChanged() {
             setChanged();
             sendData();
         }
@@ -57,16 +54,17 @@ public class CruiseDriveBlockEntity extends KineticBlockEntity {
         super(CUMachines.CRUISE_DRIVE_BE.get(), pos, state);
     }
 
-    public IItemHandler fuel() {
-        return fuel;
+    public IFluidHandler tank() {
+        return tank;
     }
 
-    public int cells() {
-        return fuel.getStackInSlot(0).getCount();
+    /** Combustible de salto que queda, en mB. */
+    public int fuel() {
+        return tank.getFluidAmount();
     }
 
-    public void useCells(int n) {
-        fuel.extractItem(0, n, false);
+    public void useFuel(int mb) {
+        tank.drain(mb, IFluidHandler.FluidAction.EXECUTE);
     }
 
     public int coreTier() {
@@ -154,9 +152,7 @@ public class CruiseDriveBlockEntity extends KineticBlockEntity {
         if (level != null && !level.isClientSide) {
             Vec3 c = Vec3.atCenterOf(worldPosition);
             Containers.dropItemStack(level, c.x, c.y, c.z, CUMachines.core(coreTier));
-            Containers.dropItemStack(level, c.x, c.y, c.z, fuel.getStackInSlot(0).copy());
             coreTier = 0;
-            fuel.setStackInSlot(0, ItemStack.EMPTY);
         }
     }
 
@@ -164,7 +160,7 @@ public class CruiseDriveBlockEntity extends KineticBlockEntity {
     protected void write(net.minecraft.nbt.CompoundTag tag, net.minecraft.core.HolderLookup.Provider registries, boolean clientPacket) {
         super.write(tag, registries, clientPacket);
         tag.putInt("Core", coreTier);
-        tag.put("Fuel", fuel.serializeNBT(registries));
+        tag.put("Fuel", tank.writeToNBT(registries, new net.minecraft.nbt.CompoundTag()));
         if (clientPacket) {
             tag.putString("Status", status.name());
             tag.putFloat("Charge", chargeProgress());
@@ -179,7 +175,7 @@ public class CruiseDriveBlockEntity extends KineticBlockEntity {
         super.read(tag, registries, clientPacket);
         coreTier = tag.getInt("Core");
         if (tag.contains("Fuel")) {
-            fuel.deserializeNBT(registries, tag.getCompound("Fuel"));
+            tank.readFromNBT(registries, tag.getCompound("Fuel"));
         }
         if (clientPacket && tag.contains("Status")) {
             try {
@@ -204,7 +200,7 @@ public class CruiseDriveBlockEntity extends KineticBlockEntity {
                 "create_universal.cruise_drive.status." + status.name().toLowerCase(Locale.ROOT), (int) MIN_RPM).withStyle(color)));
         if (coreTier > 0) {
             tooltip.add(Component.literal("    ").append(Component.translatable("create_universal.jump.goggles.core", coreTier,
-                    (int) StarJump.rangeLy(coreTier), cells())).withStyle(ChatFormatting.GRAY));
+                    (int) StarJump.rangeLy(coreTier), fuel(), TANK)).withStyle(ChatFormatting.GRAY));
             if (clientCharge > 0.0F) {
                 tooltip.add(Component.literal("    ").append(Component.translatable("create_universal.jump.goggles.charging",
                         Math.round(clientCharge * 100))).withStyle(ChatFormatting.AQUA));

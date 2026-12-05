@@ -9,11 +9,11 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
- * Servidor → cliente (1.1.0-alpha.3): abre el mapa de la galaxia del Motor de crucero en {@code pos}, con su núcleo, sus
- * células y dónde está la nave ({@code origin} = "sol", la clave de una estrella o vacío si no está en el espacio; la
+ * Servidor → cliente (1.1.0-alpha.3): abre el mapa de la galaxia del Motor de crucero en {@code pos}, con su núcleo, su
+ * combustible de salto (mB) y dónde está la nave ({@code origin} = "sol", la clave de una estrella o vacío si no está en el espacio; la
  * posición en años luz).
  */
-public record OpenJumpScreenPayload(BlockPos pos, int tier, int cells, String origin, double x, double y, double z)
+public record OpenJumpScreenPayload(BlockPos pos, int tier, int fuel, String origin, double x, double y, double z)
         implements CustomPacketPayload {
     public static final Type<OpenJumpScreenPayload> TYPE = new Type<>(CreateUniversal.id("open_jump_screen"));
     public static final StreamCodec<ByteBuf, OpenJumpScreenPayload> STREAM_CODEC = StreamCodec.of(OpenJumpScreenPayload::write, OpenJumpScreenPayload::read);
@@ -22,7 +22,7 @@ public record OpenJumpScreenPayload(BlockPos pos, int tier, int cells, String or
         FriendlyByteBuf f = new FriendlyByteBuf(buf);
         f.writeBlockPos(p.pos());
         f.writeVarInt(p.tier());
-        f.writeVarInt(p.cells());
+        f.writeVarInt(p.fuel());
         f.writeUtf(p.origin(), 64);
         f.writeDouble(p.x()).writeDouble(p.y()).writeDouble(p.z());
     }

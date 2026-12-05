@@ -1,4 +1,4 @@
-"""Texturas y modelos del salto interestelar (1.1.0-alpha.3): célula de salto y núcleos interestelares I, II y III.
+"""Texturas y modelos del salto interestelar (1.1.0-alpha.3): núcleos interestelares I, II y III.
 
 Pixel art de 16x16 dibujado aquí mismo (nada copiado de otros mods).
 Uso: python tools/JumpAssets.py <src/main/resources>
@@ -13,36 +13,6 @@ from PIL import Image
 BRASS = (201, 161, 74)
 BRASS_LIGHT = (232, 199, 120)
 BRASS_DARK = (128, 96, 40)
-GLASS = (170, 205, 225)
-GLASS_DARK = (95, 125, 150)
-
-
-def jump_cell():
-    img = Image.new('RGBA', (16, 16), (0, 0, 0, 0))
-    px = img.load()
-    # Tapas de latón arriba y abajo.
-    for x in range(5, 11):
-        px[x, 1] = BRASS_LIGHT
-        px[x, 2] = BRASS
-        px[x, 13] = BRASS
-        px[x, 14] = BRASS_DARK
-    # Cuerpo de vidrio con el núcleo brillante.
-    for y in range(3, 13):
-        for x in range(4, 12):
-            edge = x in (4, 11)
-            if edge:
-                px[x, y] = GLASS_DARK
-                continue
-            d = abs(x - 7.5) / 3.5
-            glow = 1.0 - d
-            pulse = 0.85 + 0.15 * math.sin(y * 1.3)
-            r = int(40 + 60 * glow * pulse)
-            g = int(170 + 80 * glow * pulse)
-            b = int(200 + 55 * glow)
-            px[x, y] = (min(255, r), min(255, g), min(255, b), 255)
-    for y in range(4, 12, 3):
-        px[5, y] = (235, 250, 255, 255)
-    return img
 
 
 def core(tier, color, light):
@@ -80,7 +50,6 @@ def main():
     os.makedirs(tex, exist_ok=True)
     os.makedirs(models, exist_ok=True)
     items = {
-        'jump_cell': jump_cell(),
         'interstellar_core_1': core(1, (40, 190, 230), (200, 250, 255)),
         'interstellar_core_2': core(2, (150, 70, 220), (240, 200, 255)),
         'interstellar_core_3': core(3, (240, 180, 50), (255, 250, 220)),

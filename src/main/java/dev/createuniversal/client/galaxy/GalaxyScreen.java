@@ -169,7 +169,8 @@ public class GalaxyScreen extends Screen {
         y += 14;
         g.drawString(font, Component.translatable("create_universal.jump.screen.core", info.tier(), (int) range), x, y, 0xFF88AACC);
         y += 11;
-        g.drawString(font, Component.translatable("create_universal.jump.screen.cells", info.cells()), x, y, 0xFF88AACC);
+        g.drawString(font, Component.translatable("create_universal.jump.screen.fuel", info.fuel(),
+                dev.createuniversal.registry.CruiseDriveBlockEntity.TANK), x, y, 0xFF88AACC);
         y += 11;
         Component here = info.origin().isEmpty() ? Component.translatable("create_universal.jump.screen.nowhere")
                 : StarJump.SOL.equals(info.origin()) ? Component.translatable("create_universal.jump.screen.sol")
@@ -195,13 +196,13 @@ public class GalaxyScreen extends Screen {
             g.drawString(font, Component.literal(selected.spectralClass() + "  " + Math.round(selected.temperature()) + " K"), x, y, 0xFFAAAAAA);
             y += 11;
         }
-        int cells = StarJump.cellsFor(ly);
+        int fuel = StarJump.fuelFor(ly);
         boolean inRange = ly <= range;
         g.drawString(font, Component.translatable("create_universal.jump.screen.distance", fmt(ly)), x, y,
                 inRange ? 0xFFCCDDEE : 0xFFFF6666);
         y += 11;
-        g.drawString(font, Component.translatable("create_universal.jump.screen.cost", cells), x, y,
-                cells <= info.cells() ? 0xFFCCDDEE : 0xFFFF6666);
+        g.drawString(font, Component.translatable("create_universal.jump.screen.cost", fuel), x, y,
+                fuel <= info.fuel() ? 0xFFCCDDEE : 0xFFFF6666);
         y += 16;
         if (!selectedSol) {
             List<Planet> planets = galaxy.planets(selected);
@@ -280,7 +281,7 @@ public class GalaxyScreen extends Screen {
         String key = selectedSol ? StarJump.SOL : selected != null ? selected.key() : null;
         boolean here = key != null && key.equals(info.origin());
         double ly = !target ? 0 : selectedSol ? distanceFromOrigin(0, 0, 0) : distanceFromOrigin(selected.x(), selected.y(), selected.z());
-        jumpButton.active = target && !here && !info.origin().isEmpty() && ly <= range && StarJump.cellsFor(ly) <= info.cells();
+        jumpButton.active = target && !here && !info.origin().isEmpty() && ly <= range && StarJump.fuelFor(ly) <= info.fuel();
     }
 
     private void jump() {

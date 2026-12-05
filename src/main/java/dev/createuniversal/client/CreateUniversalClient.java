@@ -13,6 +13,27 @@ import net.neoforged.neoforge.common.NeoForge;
 public final class CreateUniversalClient {
     public CreateUniversalClient(IEventBus modBus) {
         modBus.addListener(CreateUniversalClient::registerDimensionEffects);
+        // Fluidos del salto: la textura del agua de Minecraft teñida con su color.
+        modBus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) -> {
+            for (dev.createuniversal.registry.CUFluids.Def def : dev.createuniversal.registry.CUFluids.ALL) {
+                e.registerFluidType(new net.neoforged.neoforge.client.extensions.common.IClientFluidTypeExtensions() {
+                    @Override
+                    public net.minecraft.resources.ResourceLocation getStillTexture() {
+                        return net.minecraft.resources.ResourceLocation.withDefaultNamespace("block/water_still");
+                    }
+
+                    @Override
+                    public net.minecraft.resources.ResourceLocation getFlowingTexture() {
+                        return net.minecraft.resources.ResourceLocation.withDefaultNamespace("block/water_flow");
+                    }
+
+                    @Override
+                    public int getTintColor() {
+                        return def.tint;
+                    }
+                }, def.type.get());
+            }
+        });
         modBus.addListener(CreateUniversalClient::registerShaders);
         modBus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) ->
                 e.registerBlockEntityRenderer(dev.createuniversal.registry.CUMachines.ORBITAL_STABILIZER_BE.get(),
