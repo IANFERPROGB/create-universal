@@ -128,6 +128,8 @@ public final class PlanetRenderer {
     private static Vec3 groundUp;
     private static float daylight;
     private static boolean additiveBodies;
+    /** Con shaders en la Tierra el Sol lo pinta el paquete (sus sombras van con él): el nuestro no se dibuja. */
+    private static boolean hideSun;
 
     /**
      * Para dibujar desde la superficie de {@code home}: ese astro no se dibuja, lo que está bajo el horizonte tampoco, los
@@ -146,6 +148,12 @@ public final class PlanetRenderer {
         groundUp = null;
         daylight = 0.0F;
         additiveBodies = false;
+        hideSun = false;
+    }
+
+    /** Hasta {@link #clearGroundObserver}: no dibujar el Sol. */
+    public static void hideSun() {
+        hideSun = true;
     }
 
     private static float nightVisibility() {
@@ -207,7 +215,7 @@ public final class PlanetRenderer {
 
         List<Item> items = new ArrayList<>();
         for (Body body : SolarSystem.bodies()) {
-            if (body.id().equals(homeBody)) {
+            if (body.id().equals(homeBody) || (hideSun && body.isSun())) {
                 continue;
             }
             Vec3 pos = SolarSystem.position(body, time);

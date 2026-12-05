@@ -12,6 +12,7 @@ import com.mojang.math.Axis;
 import dev.createuniversal.client.compat.IrisCompat;
 import dev.createuniversal.network.SkyShipsPayload;
 import dev.createuniversal.space.SolarSystem;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.FogRenderer;
@@ -41,9 +42,27 @@ public final class EarthSky {
     private EarthSky() {}
 
     public static boolean active() {
+        return inOverworld() && !IrisCompat.shaderPackActive();
+    }
+
+    /**
+     * Con un paquete de shaders de Iris el cielo es el del paquete (color, nubes, Sol y estrellas), pero sin su Luna de
+     * Minecraft ({@code LevelRendererEarthSkyMixin}): la Luna de verdad, los planetas y las naves se pintan encima cuando
+     * Iris termina, solo donde se ve el cielo.
+     */
+    public static boolean overShaders() {
+        return inOverworld() && IrisCompat.shaderPackActive();
+    }
+
+    private static boolean inOverworld() {
         Minecraft mc = Minecraft.getInstance();
-        return mc.level != null && mc.level.dimension() == Level.OVERWORLD && PlanetRenderer.shader() != null
-                && !IrisCompat.shaderPackActive();
+        return mc.level != null && mc.level.dimension() == Level.OVERWORLD && PlanetRenderer.shader() != null;
+    }
+
+    /** Desde el cielo de Minecraft con shaders: deja la Luna y los planetas para después de Iris. */
+    public static void scheduleOverShaders(Matrix4f frustumMatrix, Matrix4f projection, Camera camera, float partialTick) {
+        SpaceSky.renderSkyPass(frustumMatrix, projection, camera, partialTick,
+                (view, proj, cam, pt, farDepth) -> renderBodies(view, proj, pt, farDepth, true));
     }
 
     /**
@@ -72,7 +91,9 @@ public final class EarthSky {
 
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
         FogRenderer.setupNoFog();
-        render(frustumMatrix, projection, partialTick);
+        RenderSystem.disableDepthTest();
+        renderBodies(frustumMatrix, projection, partialTick, false, false);
+        RenderSystem.enableDepthTest();
         skyFogSetup.run();
 
         RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
@@ -117,8 +138,12 @@ public final class EarthSky {
         pose.popPose();
     }
 
-    /** El Sol, la Luna, los planetas, las estrellas y las naves de verdad. */
-    private static void render(Matrix4f frustumMatrix, Matrix4f projection, float partialTick) {
+    /**
+     * El Sol, la Luna, los planetas, las estrellas y las naves de verdad. Encima de los shaders ({@code overShaders}) sin el
+     * Sol ni las estrellas, que ya pinta el paquete, y solo donde se ve el cielo ({@code farDepth}).
+     */
+    private static void renderBodies(Matrix4f frustumMatrix, Matrix4f projection, float partialTick, boolean farDepth,
+                                     boolean overShaders) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;
         if (level == null) {
@@ -141,14 +166,18 @@ public final class EarthSky {
         float night = Mth.clamp(level.getStarBrightness(partialTick) * 2.0F, 0.0F, 1.0F) * (1.0F - rain);
         float seconds = (float) ((level.getGameTime() + partialTick) / 20.0 % 100000.0);
 
-        RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
-        PlanetRenderer.commonUniforms(seconds, false);
-        SpaceSky.drawBackdrop(view, projection, night, false);
+        PlanetRenderer.commonUniforms(seconds, farDepth);
+        if (!overShaders) {
+            SpaceSky.drawBackdrop(view, projection, night, farDepth);
+        }
         if (rain < 0.95F) {
             PlanetRenderer.setGroundObserver("earth", up, 1.0F - night, true);
+            if (overShaders) {
+                PlanetRenderer.hideSun();
+            }
             try {
-                PlanetRenderer.render(view, projection, cam, time, seconds, false);
+                PlanetRenderer.render(view, projection, cam, time, seconds, farDepth);
                 Vec3 sun = SolarSystem.position(SolarSystem.get("sun"), time);
                 double age = SkyShips.age();
                 for (SkyShipsPayload.Ship ship : SkyShips.current()) {
@@ -161,7 +190,6 @@ public final class EarthSky {
                 PlanetRenderer.clearGroundObserver();
             }
         }
-        RenderSystem.enableDepthTest();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
     }
