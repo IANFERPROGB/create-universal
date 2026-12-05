@@ -91,13 +91,8 @@ public final class TransitionEffects {
             return;
         }
         if (jump) {
-            // Salto interestelar: destello blanco, sacudida y el silbido de algo que se estira.
-            flash = 1.0F;
-            black = 0.6F;
-            shake = 1.6F;
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ILLUSIONER_MIRROR_MOVE, 0.4F, 1.0F));
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BEACON_DEACTIVATE, 0.7F, 1.0F));
-            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, 0.5F, 0.8F));
+            // Salto interestelar: la llegada la pinta JumpEffects (destello, sacudida, estelas que frenan).
+            JumpEffects.arrive();
         } else if (exit) {
             flash = 1.0F;
             black = 1.0F;

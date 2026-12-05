@@ -86,6 +86,9 @@ public class CruiseDriveBlockEntity extends KineticBlockEntity {
     }
 
     public float chargeProgress() {
+        if (level != null && level.isClientSide) {
+            return clientCharge;
+        }
         return jumpTarget == null ? 0.0F : jumpCharge / (float) StarJump.CHARGE_TICKS;
     }
 
@@ -109,7 +112,13 @@ public class CruiseDriveBlockEntity extends KineticBlockEntity {
             return;
         }
         if (jumpTarget != null) {
-            if (!StarJump.tick(this, jumpTarget, ++jumpCharge)) {
+            StarJump.Result result = StarJump.tick(this, jumpTarget, ++jumpCharge);
+            if (result == StarJump.Result.JUMPED) {
+                // La nave ya está en el otro sistema con su copia de este bloque: este se ha quedado sin su zona de
+                // Sable y no se puede tocar nada (al avisar a los clientes, el juego se cerraba).
+                return;
+            }
+            if (result == StarJump.Result.CANCELLED) {
                 jumpTarget = null;
                 jumpCharge = 0;
                 sendData();

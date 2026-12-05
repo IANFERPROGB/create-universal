@@ -36,6 +36,10 @@ public class GravityStabilizerBlockEntity extends KineticBlockEntity {
     private ScrollValueBehaviour strength;
     /** Último estado calculado en el servidor (y enviado al cliente para las gafas). */
     private Status status = Status.TOO_SLOW;
+
+    public Status status() {
+        return status;
+    }
     private int scanCooldown;
 
     public GravityStabilizerBlockEntity(BlockPos pos, BlockState state) {

@@ -1,7 +1,9 @@
 package dev.createuniversal.space.galaxy;
 
 import dev.createuniversal.CreateUniversal;
+import dev.createuniversal.network.JumpChargePayload;
 import dev.createuniversal.network.TransitionEffectPayload;
+import dev.createuniversal.registry.CUParticles;
 import dev.createuniversal.registry.CruiseDriveBlockEntity;
 import dev.createuniversal.space.CUDimensions;
 import dev.createuniversal.space.FastTravelChunks;
@@ -12,7 +14,6 @@ import dev.ryanhcode.sable.Sable;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import net.minecraft.ChatFormatting;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
@@ -22,6 +23,8 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+
+import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
 
@@ -147,56 +150,77 @@ public final class StarJump {
                 .withStyle(ChatFormatting.AQUA));
     }
 
-    /** Cada tick del motor mientras carga. Devuelve false si el salto se ha acabado (hecho o cancelado). */
-    public static boolean tick(CruiseDriveBlockEntity drive, String target, int charge) {
+    /** Cómo va el salto tras un tick de carga. */
+    public enum Result { CHARGING, CANCELLED, JUMPED }
+
+    /**
+     * Cada tick del motor mientras carga: chispas propias que caen en espiral al motor (más y más deprisa), ondas que
+     * salen de él cada vez más seguidas, el sonido que sube y la carga mandada a los de a bordo para sus efectos.
+     */
+    public static Result tick(CruiseDriveBlockEntity drive, String target, int charge) {
         ServerLevel level = (ServerLevel) drive.getLevel();
+        float progress = charge / (float) CHARGE_TICKS;
         if (charge % 20 == 0) {
             Component problem = problem(drive, target);
             if (problem != null) {
                 tell(level, drive, Component.translatable("create_universal.jump.cancelled", problem).withStyle(ChatFormatting.RED));
                 level.playSound(null, drive.getBlockPos(), SoundEvents.BEACON_DEACTIVATE, SoundSource.BLOCKS, 2.0F, 0.6F);
-                return false;
+                sendCharge(level, drive, -1.0F);
+                return Result.CANCELLED;
             }
             int left = (CHARGE_TICKS - charge) / 20;
             if (left > 0 && (left <= 5 || left % 5 == 0)) {
                 actionBar(level, drive, Component.translatable("create_universal.jump.countdown", left).withStyle(ChatFormatting.AQUA));
             }
-            level.playSound(null, drive.getBlockPos(), SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 2.0F,
-                    0.5F + 1.5F * charge / CHARGE_TICKS);
+            level.playSound(null, drive.getBlockPos(), SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 2.0F, 0.5F + 1.5F * progress);
         }
-        // Chispas que giran alrededor del motor, cada vez más deprisa.
-        Vec3 c = Vec3.atCenterOf(drive.getBlockPos());
-        SubLevel ship = Sable.HELPER.getContaining(level, drive.getBlockPos());
-        if (ship != null) {
-            c = ship.logicalPose().transformPosition(c);
+        if (charge % 5 == 0) {
+            sendCharge(level, drive, progress);
         }
-        double a = charge * (0.1 + 0.4 * charge / CHARGE_TICKS);
-        for (int i = 0; i < 3; i++) {
-            double r = 1.5 + i * 0.6;
-            level.sendParticles(ParticleTypes.END_ROD, c.x + Math.cos(a + i * 2.1) * r, c.y + 0.5, c.z + Math.sin(a + i * 2.1) * r,
-                    1, 0, 0.05, 0, 0.01);
+        Vec3 c = worldCenter(level, drive);
+        // Chispas que caen en espiral hacia el motor.
+        int sparks = 2 + (int) (progress * 10);
+        for (int i = 0; i < sparks; i++) {
+            double r = 2.5 + level.random.nextDouble() * 2.5;
+            double yaw = level.random.nextDouble() * Math.PI * 2.0;
+            double pitch = (level.random.nextDouble() - 0.5) * Math.PI * 0.7;
+            Vec3 off = new Vec3(Math.cos(yaw) * Math.cos(pitch), Math.sin(pitch), Math.sin(yaw) * Math.cos(pitch)).scale(r);
+            Vec3 in = off.scale(-1.0).normalize();
+            Vec3 swirl = new Vec3(-off.z, 0, off.x).normalize().scale(0.6);
+            Vec3 v = in.add(swirl).normalize();
+            double speed = 0.12 + 0.3 * progress;
+            level.sendParticles(CUParticles.WARP_SPARK.get(), c.x + off.x, c.y + off.y, c.z + off.z, 0, v.x, v.y, v.z, speed);
         }
-        if (charge >= CHARGE_TICKS - 40) {
-            level.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y + 0.5, c.z, 12, 1.5, 1.5, 1.5, 0.3);
+        // Ondas de choque cada vez más seguidas.
+        int every = Math.max(6, (int) (40 - 32 * progress));
+        if (charge % every == 0) {
+            level.sendParticles(CUParticles.JUMP_RING.get(), c.x, c.y, c.z, 0, 2.0 + 3.0 * progress, 0, 0, 1.0);
+        }
+        // Al final, estelas que salen del motor hacia todos lados.
+        if (progress > 0.8F) {
+            for (int i = 0; i < 4; i++) {
+                Vec3 d = new Vec3(level.random.nextGaussian(), level.random.nextGaussian() * 0.4, level.random.nextGaussian()).normalize();
+                level.sendParticles(CUParticles.STAR_STREAK.get(), c.x, c.y, c.z, 0, d.x, d.y, d.z, 0.6 + level.random.nextDouble());
+            }
         }
         if (charge < CHARGE_TICKS) {
-            return true;
+            return Result.CHARGING;
         }
-        jump(drive, target);
-        return false;
+        return jump(drive, target) ? Result.JUMPED : Result.CANCELLED;
     }
 
-    private static void jump(CruiseDriveBlockEntity drive, String target) {
+    /** Mueve la nave; true si se ha movido. */
+    private static boolean jump(CruiseDriveBlockEntity drive, String target) {
         ServerLevel level = (ServerLevel) drive.getLevel();
         MinecraftServer server = level.getServer();
         SubLevel ship = Sable.HELPER.getContaining(level, drive.getBlockPos());
         if (!(ship instanceof ServerSubLevel root)) {
-            return;
+            return false;
         }
         Origin origin = origin(level, center(ship));
         double[] to = place(server, target);
         if (origin == null || to == null) {
-            return;
+            return false;
         }
         double ly = origin.distanceTo(to[0], to[1], to[2]);
         // Se llega por el lado de donde se viene.
@@ -214,7 +238,7 @@ public final class StarJump {
             int cell = star == null ? -1 : StarCells.assign(server, star);
             if (cell < 0) {
                 tell(level, drive, Component.translatable("create_universal.galaxy.no_cells").withStyle(ChatFormatting.RED));
-                return;
+                return false;
             }
             destination = server.getLevel(CUDimensions.DEEP_SPACE);
             Vec3 cellCenter = StarCells.center(cell);
@@ -222,21 +246,55 @@ public final class StarJump {
             arrival = system.position(system.sun(), SpaceLayout.time(level)).add(back.scale(system.outerRadius() * 1.05));
         }
         if (destination == null) {
-            return;
+            return false;
         }
+        // La partida: túnel de estrellas para los de a bordo y un estallido de estelas en el motor.
+        sendCharge(level, drive, 2.0F);
+        Vec3 c = worldCenter(level, drive);
+        burst(level, c, 3.0, 50);
         drive.useFuel(fuelFor(ly));
         drive.finishJump();
         level.playSound(null, drive.getBlockPos(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1.5F, 0.5F);
         boolean moved = ShipTransfer.transfer(root, destination, arrival, new CompoundTag(), TransitionEffectPayload.JUMP);
         CreateUniversal.LOGGER.info("Salto interestelar de {} a {} ({} años luz): {}", origin.key(), target, fmt(ly),
                 moved ? "hecho" : "fallido");
-        if (moved) {
-            Component msg = Component.translatable("create_universal.jump.arrived", name(server, target), fmt(ly)).withStyle(ChatFormatting.AQUA);
-            for (ServerPlayer p : destination.players()) {
-                if (p.position().distanceTo(arrival) < 200.0) {
-                    p.displayClientMessage(msg, false);
-                }
+        if (!moved) {
+            return false;
+        }
+        // La llegada: onda de choque grande y estelas alrededor de la nave.
+        burst(destination, arrival, 4.0, 90);
+        destination.sendParticles(CUParticles.JUMP_RING.get(), arrival.x, arrival.y, arrival.z, 0, 18.0, 0, 0, 1.0);
+        destination.sendParticles(CUParticles.JUMP_RING.get(), arrival.x, arrival.y, arrival.z, 0, 9.0, 0, 0, 1.0);
+        Component msg = Component.translatable("create_universal.jump.arrived", name(server, target), fmt(ly)).withStyle(ChatFormatting.AQUA);
+        for (ServerPlayer p : destination.players()) {
+            if (p.position().distanceTo(arrival) < 200.0) {
+                p.displayClientMessage(msg, false);
             }
+        }
+        return true;
+    }
+
+    /** Estelas que salen disparadas de un punto en todas direcciones. */
+    private static void burst(ServerLevel level, Vec3 c, double radius, int count) {
+        for (int i = 0; i < count; i++) {
+            Vec3 d = new Vec3(level.random.nextGaussian(), level.random.nextGaussian() * 0.5, level.random.nextGaussian()).normalize();
+            Vec3 p = c.add(d.scale(radius * level.random.nextDouble()));
+            level.sendParticles(CUParticles.STAR_STREAK.get(), p.x, p.y, p.z, 0, d.x, d.y, d.z, 1.0 + level.random.nextDouble() * 2.0);
+        }
+    }
+
+    /** Dónde está el motor en el mundo (fuera de la zona interna de la nave). */
+    private static Vec3 worldCenter(ServerLevel level, CruiseDriveBlockEntity drive) {
+        Vec3 c = Vec3.atCenterOf(drive.getBlockPos());
+        SubLevel ship = Sable.HELPER.getContaining(level, drive.getBlockPos());
+        return ship != null ? ship.logicalPose().transformPosition(c) : c;
+    }
+
+    /** La carga, a los que van a bordo, para sus temblores y su túnel de estrellas. */
+    private static void sendCharge(ServerLevel level, CruiseDriveBlockEntity drive, float progress) {
+        JumpChargePayload payload = new JumpChargePayload(progress);
+        for (ServerPlayer p : aboard(level, drive)) {
+            PacketDistributor.sendToPlayer(p, payload);
         }
     }
 

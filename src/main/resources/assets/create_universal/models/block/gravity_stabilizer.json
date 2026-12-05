@@ -1,8 +1,8 @@
 {
   "parent": "block/block",
   "textures": {
-    "side": "create_universal:block/gravity_stabilizer_side",
-    "front": "create_universal:block/gravity_stabilizer_front",
+    "side": "create_universal:block/gravity_stabilizer_window",
+    "front": "create_universal:block/gravity_stabilizer_porthole",
     "opening": "create:block/brass_gearbox",
     "casing": "create:block/brass_casing",
     "particle": "create:block/brass_casing"
@@ -204,5 +204,6 @@
         }
       }
     }
-  ]
+  ],
+  "render_type": "minecraft:cutout"
 }

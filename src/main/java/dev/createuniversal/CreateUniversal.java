@@ -23,6 +23,7 @@ public final class CreateUniversal {
         dev.createuniversal.registry.CUMinerals.register(modBus);
         dev.createuniversal.registry.CUMachines.register(modBus);
         dev.createuniversal.registry.CUFluids.register(modBus);
+        dev.createuniversal.registry.CUParticles.register(modBus);
         dev.createuniversal.registry.CUTab.register(modBus);
         dev.createuniversal.registry.CUWorldgen.register(modBus);
         NeoForge.EVENT_BUS.register(SpaceTransitions.class);
@@ -86,6 +87,8 @@ public final class CreateUniversal {
                 dev.createuniversal.network.GalaxySyncPayload.STREAM_CODEC, dev.createuniversal.network.GalaxySyncPayload::handle);
         event.registrar("1").playToClient(dev.createuniversal.network.OpenJumpScreenPayload.TYPE,
                 dev.createuniversal.network.OpenJumpScreenPayload.STREAM_CODEC, dev.createuniversal.network.OpenJumpScreenPayload::handle);
+        event.registrar("1").playToClient(dev.createuniversal.network.JumpChargePayload.TYPE,
+                dev.createuniversal.network.JumpChargePayload.STREAM_CODEC, dev.createuniversal.network.JumpChargePayload::handle);
         event.registrar("1").playToServer(dev.createuniversal.network.JumpRequestPayload.TYPE,
                 dev.createuniversal.network.JumpRequestPayload.STREAM_CODEC, dev.createuniversal.network.JumpRequestPayload::handle);
     }

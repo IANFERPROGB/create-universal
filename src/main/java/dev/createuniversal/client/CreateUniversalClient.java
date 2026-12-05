@@ -12,6 +12,19 @@ import net.neoforged.neoforge.common.NeoForge;
 @Mod(value = CreateUniversal.MOD_ID, dist = Dist.CLIENT)
 public final class CreateUniversalClient {
     public CreateUniversalClient(IEventBus modBus) {
+        dev.createuniversal.client.machines.CUPartials.init();
+        // Partículas y efectos del salto interestelar.
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent e) -> {
+            e.registerSpriteSet(dev.createuniversal.registry.CUParticles.WARP_SPARK.get(),
+                    dev.createuniversal.client.effects.JumpParticles.SparkProvider::new);
+            e.registerSpriteSet(dev.createuniversal.registry.CUParticles.JUMP_RING.get(),
+                    dev.createuniversal.client.effects.JumpParticles.RingProvider::new);
+            e.registerSpriteSet(dev.createuniversal.registry.CUParticles.STAR_STREAK.get(),
+                    dev.createuniversal.client.effects.JumpParticles.StreakProvider::new);
+        });
+        NeoForge.EVENT_BUS.register(dev.createuniversal.client.effects.JumpEffects.class);
+        modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent e) ->
+                e.registerAboveAll(CreateUniversal.id("jump"), dev.createuniversal.client.effects.JumpEffects::render));
         modBus.addListener(CreateUniversalClient::registerDimensionEffects);
         // Fluidos del salto: la textura del agua de Minecraft teñida con su color.
         modBus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) -> {
@@ -37,24 +50,24 @@ public final class CreateUniversalClient {
         modBus.addListener(CreateUniversalClient::registerShaders);
         modBus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) ->
                 e.registerBlockEntityRenderer(dev.createuniversal.registry.CUMachines.ORBITAL_STABILIZER_BE.get(),
-                        com.simibubi.create.content.kinetics.base.ShaftRenderer::new));
+                        dev.createuniversal.client.machines.MachineRenderers.OrbitalStabilizer::new));
         modBus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) ->
                 e.registerBlockEntityRenderer(dev.createuniversal.registry.CUMachines.SHIP_ASSISTANT_BE.get(),
-                        com.simibubi.create.content.kinetics.base.ShaftRenderer::new));
+                        dev.createuniversal.client.machines.MachineRenderers.ShipAssistant::new));
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(() ->
                 dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer
                         .builder(dev.createuniversal.registry.CUMachines.SHIP_ASSISTANT_BE.get())
                         .factory(com.simibubi.create.content.kinetics.base.SingleAxisRotatingVisual::shaft)
-                        .skipVanillaRender(be -> true)
+                        .skipVanillaRender(be -> false)
                         .apply()));
         modBus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) ->
                 e.registerBlockEntityRenderer(dev.createuniversal.registry.CUMachines.CRUISE_DRIVE_BE.get(),
-                        com.simibubi.create.content.kinetics.base.ShaftRenderer::new));
+                        dev.createuniversal.client.machines.MachineRenderers.CruiseDrive::new));
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(() ->
                 dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer
                         .builder(dev.createuniversal.registry.CUMachines.CRUISE_DRIVE_BE.get())
                         .factory(com.simibubi.create.content.kinetics.base.SingleAxisRotatingVisual::shaft)
-                        .skipVanillaRender(be -> true)
+                        .skipVanillaRender(be -> false)
                         .apply()));
         // Ponder (beta.1, D65): mantener W sobre el asistente, la mesa, el proyector, el estabilizador de gravedad, el motor
         // de crucero o la pechera.
@@ -80,7 +93,7 @@ public final class CreateUniversalClient {
                         dev.createuniversal.client.assistant.AssistantHud::render));
         modBus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) ->
                 e.registerBlockEntityRenderer(dev.createuniversal.registry.CUMachines.GRAVITY_STABILIZER_BE.get(),
-                        GravityStabilizerRenderer::new));
+                        dev.createuniversal.client.machines.MachineRenderers.GravityStabilizer::new));
         modBus.addListener((net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers e) ->
                 e.registerBlockEntityRenderer(dev.createuniversal.registry.CUMachines.MAP_TABLE_BE.get(),
                         dev.createuniversal.client.nav.MapTableRenderer::new));
@@ -105,13 +118,13 @@ public final class CreateUniversalClient {
                 dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer
                         .builder(dev.createuniversal.registry.CUMachines.ORBITAL_STABILIZER_BE.get())
                         .factory(com.simibubi.create.content.kinetics.base.SingleAxisRotatingVisual::shaft)
-                        .skipVanillaRender(be -> true)
+                        .skipVanillaRender(be -> false)
                         .apply()));
         modBus.addListener((net.neoforged.fml.event.lifecycle.FMLClientSetupEvent e) -> e.enqueueWork(() ->
                 dev.engine_room.flywheel.lib.visualization.SimpleBlockEntityVisualizer
                         .builder(dev.createuniversal.registry.CUMachines.GRAVITY_STABILIZER_BE.get())
                         .factory(com.simibubi.create.content.kinetics.base.OrientedRotatingVisual.of(com.simibubi.create.AllPartialModels.SHAFT_HALF))
-                        .skipVanillaRender(be -> true)
+                        .skipVanillaRender(be -> false)
                         .apply()));
         NeoForge.EVENT_BUS.register(dev.createuniversal.client.sky.SpaceClock.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.client.sky.RockRenderer.class);
