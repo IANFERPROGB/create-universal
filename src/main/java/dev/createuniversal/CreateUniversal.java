@@ -31,6 +31,7 @@ public final class CreateUniversal {
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.OxygenZones.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.SuitUpgrades.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.SpaceCommands.class);
+        NeoForge.EVENT_BUS.register(dev.createuniversal.space.galaxy.GalaxyCommands.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.SpaceGate.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.ShipDestruction.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.DebrisSites.class);
