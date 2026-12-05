@@ -2,6 +2,7 @@ package dev.createuniversal.client.assistant;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.createuniversal.client.nav.NavClient;
+import dev.createuniversal.client.ui.CUTheme;
 import dev.createuniversal.network.AssistantHudPayload;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyMapping;
@@ -45,63 +46,55 @@ public final class AssistantHud {
         Font font = mc.font;
         int w = 300;
         int x0 = g.guiWidth() / 2 - w / 2;
-        int y0 = 16;
+        int y0 = 14;
         boolean extra = hud.energyCapacity() > 0 || hud.solid() > 0;
-        g.fill(x0, y0, x0 + w, y0 + (extra ? 47 : 36), 0x90101820);
-        g.fill(x0, y0, x0 + w, y0 + 1, 0xFF58E1FF);
+        int h = extra ? 50 : 39;
+        // Placa de nogal translúcida con filetes de latón y remaches.
+        g.fill(x0, y0, x0 + w, y0 + h, 0xD02B1B11);
+        g.fill(x0, y0, x0 + w, y0 + 1, CUTheme.BRASS_LIGHT);
+        g.fill(x0, y0 + 1, x0 + w, y0 + 2, CUTheme.BRASS_DARK);
+        g.fill(x0, y0 + h - 1, x0 + w, y0 + h, CUTheme.BRASS_DARK);
+        g.fill(x0 + 2, y0 + 4, x0 + 4, y0 + 6, CUTheme.BRASS);
+        g.fill(x0 + w - 4, y0 + 4, x0 + w - 2, y0 + 6, CUTheme.BRASS);
 
         // Línea 1: estado y destino.
         boolean ready = !hud.status().equals("no_rotation") && !hud.status().equals("not_on_ship") && !hud.status().equals("manual")
                 && !hud.status().equals("lost") && !hud.status().equals("not_in_space") && !hud.status().equals("no_engines");
         Component status = Component.translatable("create_universal.assistant.title").append(" · ")
                 .append(Component.translatable("create_universal.assistant.status." + hud.status(), 64));
-        g.drawString(font, status, x0 + 6, y0 + 4, ready ? 0xFF8FD6FF : 0xFFFFB050);
+        g.drawString(font, status, x0 + 7, y0 + 5, ready ? CUTheme.VERDIGRIS_LIGHT : CUTheme.AMBER, false);
         if (!hud.target().isEmpty()) {
             Component t = Component.literal("→ ").append(NavClient.targetNameOf(hud.target()));
             if (hud.eta() >= 0) {
                 t = t.copy().append(" · " + NavClient.formatTime(hud.eta()));
             }
-            g.drawString(font, t, x0 + w - 6 - font.width(t), y0 + 4, 0xFFFFE066);
+            g.drawString(font, t, x0 + w - 7 - font.width(t), y0 + 5, CUTheme.GOLD, false);
         }
 
         // Línea 2: velocidad, motores, aire.
         String speed = String.format(Locale.ROOT, "%.1f b/s", hud.speed());
-        g.drawString(font, speed, x0 + 6, y0 + 14, 0xFFFFFFFF);
+        g.drawString(font, speed, x0 + 7, y0 + 16, CUTheme.CREAM, false);
+        Component engines = Component.translatable("create_universal.assistant.engines", hud.working(), hud.total());
+        g.drawString(font, engines, x0 + 80, y0 + 16, hud.working() > 0 ? 0xFFD8C9A6 : CUTheme.VERMILION_LIGHT, false);
         if (hud.cruise()) {
             Component cruise = Component.translatable("create_universal.assistant.cruise");
-            g.drawString(font, cruise, x0 + 150, y0 + 14, 0xFF8FD6FF);
+            g.drawString(font, cruise, x0 + 150, y0 + 16, CUTheme.VIOLET, false);
         }
-        Component engines = Component.translatable("create_universal.assistant.engines", hud.working(), hud.total());
-        g.drawString(font, engines, x0 + 80, y0 + 14, hud.working() > 0 ? 0xFFDDDDDD : 0xFFFF6060);
         Component air = Component.translatable(hud.air() ? "create_universal.assistant.air_ok" : "create_universal.assistant.air_none");
-        g.drawString(font, air, x0 + w - 6 - font.width(air), y0 + 14, hud.air() ? 0xFF7CFF8A : 0xFFFF6060);
+        g.drawString(font, air, x0 + w - 7 - font.width(air), y0 + 16, hud.air() ? CUTheme.VERDIGRIS_LIGHT : CUTheme.VERMILION_LIGHT, false);
 
-        // Línea 3: barras de combustible y casco.
+        // Línea 3: combustible y casco, como manómetros.
         int fuelPct = hud.fuelCapacity() > 0 ? (int) Math.round(100.0 * hud.fuel() / hud.fuelCapacity()) : -1;
-        bar(g, font, x0 + 6, y0 + 25, Component.translatable("create_universal.assistant.fuel"), fuelPct, 0xFFFFB050);
-        bar(g, font, x0 + 156, y0 + 25, Component.translatable("create_universal.assistant.hull"), hud.hull(), 0xFF7CFF8A);
+        CUTheme.gauge(g, font, x0 + 7, y0 + 27, 60, Component.translatable("create_universal.assistant.fuel"), fuelPct, CUTheme.AMBER, true);
+        CUTheme.gauge(g, font, x0 + 157, y0 + 27, 60, Component.translatable("create_universal.assistant.hull"), hud.hull(),
+                CUTheme.VERDIGRIS_LIGHT, true);
         // Línea 4: energía (FE) y combustible sólido, si los hay.
         if (hud.energyCapacity() > 0) {
-            bar(g, font, x0 + 6, y0 + 36, Component.translatable("create_universal.assistant.energy"),
-                    (int) Math.round(100.0 * hud.energy() / hud.energyCapacity()), 0xFF8FD6FF);
+            CUTheme.gauge(g, font, x0 + 7, y0 + 38, 60, Component.translatable("create_universal.assistant.energy"),
+                    (int) Math.round(100.0 * hud.energy() / hud.energyCapacity()), CUTheme.VIOLET, true);
         }
         if (hud.solid() > 0) {
-            g.drawString(font, Component.translatable("create_universal.assistant.solid", hud.solid()), x0 + 156, y0 + 36, 0xFFFFB050);
-        }
-    }
-
-    private static void bar(GuiGraphics g, Font font, int x, int y, Component label, int pct, int color) {
-        g.drawString(font, label, x, y, 0xFFB8C8E0);
-        int bx = x + font.width(label) + 4;
-        int bw = 60;
-        g.fill(bx, y + 1, bx + bw, y + 7, 0xFF303844);
-        if (pct >= 0) {
-            int fill = Math.max(0, Math.min(bw, bw * pct / 100));
-            int c = pct < 20 ? 0xFFFF5050 : color;
-            g.fill(bx, y + 1, bx + fill, y + 7, c);
-            g.drawString(font, pct + "%", bx + bw + 4, y, 0xFFDDDDDD);
-        } else {
-            g.drawString(font, "—", bx + bw + 4, y, 0xFF888888);
+            g.drawString(font, Component.translatable("create_universal.assistant.solid", hud.solid()), x0 + 157, y0 + 38, CUTheme.AMBER, false);
         }
     }
 }

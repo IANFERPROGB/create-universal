@@ -477,5 +477,7 @@
   "item.create_universal.jump_fuel_bucket.tooltip.condition1": "Para cargarlo",
   "item.create_universal.jump_fuel_bucket.tooltip.behaviour1": "Al _Motor de crucero_ por _tuberías_ o con el cubo. Caben _8 cubos_.",
   "create_universal.jump.fuel": "Combustible de salto: %s / %s mB",
-  "create_universal.jump.screen.fuel": "Combustible: %s / %s mB"
+  "create_universal.jump.screen.fuel": "Combustible: %s / %s mB",
+  "create_universal.jump.screen.fuel_label": "Depósito",
+  "create_universal.jump.screen.breathable": "aire respirable"
 }

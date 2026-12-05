@@ -477,5 +477,7 @@
   "item.create_universal.jump_fuel_bucket.tooltip.condition1": "To load it",
   "item.create_universal.jump_fuel_bucket.tooltip.behaviour1": "Into the _Cruise Drive_ through _pipes_ or with the bucket. It holds _8 buckets_.",
   "create_universal.jump.fuel": "Jump fuel: %s / %s mB",
-  "create_universal.jump.screen.fuel": "Fuel: %s / %s mB"
+  "create_universal.jump.screen.fuel": "Fuel: %s / %s mB",
+  "create_universal.jump.screen.fuel_label": "Tank",
+  "create_universal.jump.screen.breathable": "breathable air"
 }

@@ -1,5 +1,6 @@
 package dev.createuniversal.client.nav;
 
+import dev.createuniversal.client.ui.CUTheme;
 import dev.createuniversal.network.HoloConfigPayload;
 import dev.createuniversal.registry.HoloProjectorBlockEntity;
 import net.minecraft.client.gui.GuiGraphics;
@@ -36,7 +37,7 @@ public class HoloConfigScreen extends Screen {
     protected void init() {
         int x = width / 2 - 100;
         int y = height / 2 - 40;
-        sizeButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
+        sizeButton = addRenderableWidget(CUTheme.button(Component.empty(), b -> {
             int[] sizes = HoloProjectorBlockEntity.SIZES;
             int i = 0;
             for (int k = 0; k < sizes.length; k++) {
@@ -46,16 +47,16 @@ public class HoloConfigScreen extends Screen {
             }
             size = sizes[(i + 1) % sizes.length];
             send();
-        }).bounds(x, y, 200, 20).build());
-        viewButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
+        }, x, y, 200, 20));
+        viewButton = addRenderableWidget(CUTheme.button(Component.empty(), b -> {
             view = (view + 1) % 3;
             send();
-        }).bounds(x, y + 24, 200, 20).build());
-        namesButton = addRenderableWidget(Button.builder(Component.empty(), b -> {
+        }, x, y + 24, 200, 20));
+        namesButton = addRenderableWidget(CUTheme.button(Component.empty(), b -> {
             names = !names;
             send();
-        }).bounds(x, y + 48, 200, 20).build());
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose()).bounds(x, y + 80, 200, 20).build());
+        }, x, y + 48, 200, 20));
+        addRenderableWidget(CUTheme.button(Component.translatable("gui.done"), b -> onClose(), x, y + 80, 200, 20));
         refresh();
     }
 
@@ -71,8 +72,14 @@ public class HoloConfigScreen extends Screen {
     }
 
     @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(g, mouseX, mouseY, partialTick);
+        CUTheme.parchment(g, width / 2 - 116, height / 2 - 70, width / 2 + 116, height / 2 + 72);
+    }
+
+    @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
-        g.drawCenteredString(font, title, width / 2, height / 2 - 60, 0xFFFFFFFF);
+        CUTheme.plaque(g, font, title, width / 2, height / 2 - 62);
     }
 }

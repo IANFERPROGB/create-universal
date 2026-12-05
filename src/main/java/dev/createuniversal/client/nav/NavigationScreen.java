@@ -2,6 +2,7 @@ package dev.createuniversal.client.nav;
 
 import dev.createuniversal.client.effects.DebrisMarkers;
 import dev.createuniversal.client.sky.SpaceClock;
+import dev.createuniversal.client.ui.CUTheme;
 import dev.createuniversal.network.DebrisMarkersPayload;
 import dev.createuniversal.network.NavEditPayload;
 import dev.createuniversal.space.CUDimensions;
@@ -34,13 +35,17 @@ import java.util.Map;
  * </ul>
  */
 public class NavigationScreen extends Screen {
-    private static final int BG = 0xF0060912;
-    private static final int ORBIT = 0x55FFFFFF;
-    private static final int MARKER = 0xFF58E1FF;
-    private static final int DEBRIS = 0xFFFF8A3D;
-    private static final int PLAYER = 0xFFFFFFFF;
-    private static final int SHIP = 0xFF7CFF8A;
-    private static final int SELECT = 0xFFFFE066;
+    private static final int ORBIT = CUTheme.ORBIT;
+    private static final int MARKER = CUTheme.VERDIGRIS_LIGHT;
+    private static final int DEBRIS = CUTheme.VERMILION_LIGHT;
+    private static final int PLAYER = CUTheme.CREAM;
+    private static final int SHIP = 0xFFF2A65A;
+    private static final int SELECT = CUTheme.GOLD;
+    private static final int LABEL = 0xFFE6D8B8;
+    private static final int MUTED = 0xFF8C7A9E;
+    private static final int PANEL_W = 176;
+    /** Dónde acaba la ficha de pergamino de arriba a la izquierda (para no elegir cosas a través de ella). */
+    private int panelBottom = 40;
     private static final Map<String, Integer> COLORS = new HashMap<>();
 
     static {
@@ -112,14 +117,14 @@ public class NavigationScreen extends Screen {
             cx = p.x;
             cz = p.z;
         }
-        nameBox = new EditBox(font, 10, 0, 150, 16, Component.translatable("create_universal.nav.marker_name"));
+        nameBox = new EditBox(font, 14, 0, PANEL_W - 28, 16, Component.translatable("create_universal.nav.marker_name"));
         nameBox.setMaxLength(32);
         nameBox.setVisible(false);
         addRenderableWidget(nameBox);
-        destinationButton = addRenderableWidget(Button.builder(Component.translatable("create_universal.nav.set_destination"), b -> toggleDestination())
-                .bounds(10, 0, 150, 18).build());
-        deleteButton = addRenderableWidget(Button.builder(Component.translatable("create_universal.nav.delete_marker"), b -> deleteSelected())
-                .bounds(10, 0, 150, 18).build());
+        destinationButton = addRenderableWidget(CUTheme.button(Component.translatable("create_universal.nav.set_destination"),
+                b -> toggleDestination(), 14, 0, PANEL_W - 28, 18));
+        deleteButton = addRenderableWidget(CUTheme.button(Component.translatable("create_universal.nav.delete_marker"),
+                b -> deleteSelected(), 14, 0, PANEL_W - 28, 18));
         updateWidgets();
     }
 
@@ -150,7 +155,7 @@ public class NavigationScreen extends Screen {
     /** El mapa entero va en el fondo: así los botones quedan por encima. */
     @Override
     public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        g.fill(0, 0, width, height, BG);
+        CUTheme.chart(g, 0, 0, width, height);
         drawMap(g);
     }
 
@@ -205,7 +210,7 @@ public class NavigationScreen extends Screen {
             String key = "ship:" + s.id();
             int c = key.equals(selected) ? SELECT : SHIP;
             g.fill(x - 3, y - 3, x + 4, y + 4, c);
-            g.fill(x - 2, y - 2, x + 3, y + 3, 0xFF0B2A12);
+            g.fill(x - 2, y - 2, x + 3, y + 3, CUTheme.WALNUT);
             g.drawString(font, NavClient.shipName(s), x + 6, y - 4, SHIP);
             hits.add(new Object[] {key, x, y, 6});
         }
@@ -223,7 +228,7 @@ public class NavigationScreen extends Screen {
         int py = (int) sy(player.z);
         Vec3 v = NavClient.velocity();
         if (v.lengthSqr() > 1.0) {
-            dottedLine(g, px, py, sx(player.x + v.x * 60.0), sy(player.z + v.z * 60.0), 0x99FFFFFF);
+            dottedLine(g, px, py, sx(player.x + v.x * 60.0), sy(player.z + v.z * 60.0), 0x99F5E8C8);
         }
         g.fill(px - 3, py, px + 4, py + 1, PLAYER);
         g.fill(px, py - 3, px + 1, py + 4, PLAYER);
@@ -253,10 +258,10 @@ public class NavigationScreen extends Screen {
             dottedCircle(g, p.x, p.z, body.radius() * body.ringOuter(), 0x60E6D6A8);
         }
         if (key.equals(selected)) {
-            ring(g, (int) x, (int) y, r + 3, SELECT);
+            CUTheme.reticle(g, (int) x, (int) y, r + 3, SELECT);
         }
         Component label = known ? Component.translatable("create_universal.body." + body.id()) : Component.literal("?");
-        g.drawString(font, label, (int) x + r + 3, (int) y - 4, known ? 0xFFDDDDDD : 0xFF888888);
+        g.drawString(font, label, (int) x + r + 3, (int) y - 4, known ? LABEL : MUTED);
         hits.add(new Object[] {key, (int) x, (int) y, Math.max(6, r)});
     }
 
@@ -377,39 +382,49 @@ public class NavigationScreen extends Screen {
         }
     }
 
-    /** Ficha de lo elegido: nombre, distancia, llegada y próximo acercamiento. */
+    /** Ficha de pergamino con lo elegido: nombre, distancia, llegada y próximo acercamiento, y sus botones. */
     private void drawInfo(GuiGraphics g, double time, Vec3 player) {
-        int y = 8;
-        g.drawString(font, title, 10, y, 0xFFFFFFFF);
-        y += 14;
-        if (selected == null) {
-            g.drawString(font, Component.translatable("create_universal.nav.hint_select"), 10, y, 0xFF9AA4B4);
-            layoutWidgets(y + 14);
-            return;
-        }
-        double[] t = NavClient.target(selected, time);
-        if (t == null) {
+        List<Component[]> lines = new ArrayList<>();
+        int textW = PANEL_W - 28;
+        int y = 32;
+        if (selected != null && NavClient.target(selected, time) == null) {
             selected = null;
             updateWidgets();
+        }
+        boolean marker = selected != null && selected.startsWith("marker:");
+        int widgets = (marker ? 20 : 0) + (destinationButton.visible ? 22 : 0) + (deleteButton.visible ? 22 : 0);
+        Component hint = Component.translatable("create_universal.nav.hint_select");
+        int textH;
+        String approach = null;
+        double[] a = null;
+        if (selected == null) {
+            textH = font.split(hint, textW).size() * 10;
+        } else {
+            a = NavClient.approach(player, NavClient.velocity(), NavClient.target(selected, time));
+            approach = selected.startsWith("body:") ? approach(selected.substring(5), time, player) : null;
+            textH = 12 + 30 + (approach != null ? font.split(Component.literal(approach), textW).size() * 10 : 0);
+        }
+        panelBottom = y + textH + (widgets > 0 ? widgets + 6 : 0) + 10;
+        CUTheme.parchment(g, 4, 4, 4 + PANEL_W, panelBottom);
+        CUTheme.plaque(g, font, title, 4 + PANEL_W / 2, 11);
+        if (selected == null) {
+            CUTheme.inkWrapped(g, font, hint, 14, y, textW, CUTheme.INK_SOFT);
+            layoutWidgets(y + textH + 4);
             return;
         }
-        g.drawString(font, NavClient.targetName(selected), 10, y, SELECT);
+        CUTheme.ink(g, font, NavClient.targetName(selected), 14, y, CUTheme.VERDIGRIS);
         y += 12;
-        double[] a = NavClient.approach(player, NavClient.velocity(), t);
-        g.drawString(font, Component.translatable("create_universal.nav.distance", NavClient.formatDistance(a[0])), 10, y, 0xFFDDDDDD);
+        CUTheme.ink(g, font, Component.translatable("create_universal.nav.distance", NavClient.formatDistance(a[0])), 14, y, CUTheme.INK);
         y += 10;
-        g.drawString(font, Component.translatable("create_universal.nav.closing", String.format(Locale.ROOT, "%.1f", a[1])), 10, y, 0xFFDDDDDD);
+        CUTheme.ink(g, font, Component.translatable("create_universal.nav.closing", String.format(Locale.ROOT, "%.1f", a[1])), 14, y,
+                CUTheme.INK);
         y += 10;
-        g.drawString(font, Component.translatable("create_universal.nav.eta", NavClient.formatTime(a[2])), 10, y, 0xFFDDDDDD);
+        CUTheme.ink(g, font, Component.translatable("create_universal.nav.eta", NavClient.formatTime(a[2])), 14, y, CUTheme.INK);
         y += 10;
-        if (selected.startsWith("body:")) {
-            String text = approach(selected.substring(5), time, player);
-            if (text != null) {
-                g.drawString(font, Component.literal(text), 10, y, 0xFFB8C8E0);
-                y += 10;
-            }
+        if (approach != null) {
+            y += CUTheme.inkWrapped(g, font, Component.literal(approach), 14, y, textW, CUTheme.INK_SOFT);
         }
-        layoutWidgets(y + 6);
+        layoutWidgets(y + 4);
     }
 
     /** "Próximo acercamiento" entre el astro donde estás (o en cuya zona estás) y el elegido. Se calcula una vez. */
@@ -449,13 +464,13 @@ public class NavigationScreen extends Screen {
     }
 
     private void drawFooter(GuiGraphics g) {
-        g.drawString(font, Component.translatable("create_universal.nav.help"), 10, height - 12, 0xFF7A8496);
+        g.drawString(font, Component.translatable("create_universal.nav.help"), 10, height - 12, MUTED, false);
         String sc = scale >= 1000 ? String.format(Locale.ROOT, "1 px = %.1f k bloques", scale / 1000.0)
                 : String.format(Locale.ROOT, "1 px = %.0f bloques", scale);
-        g.drawString(font, sc, width - font.width(sc) - 10, height - 12, 0xFF7A8496);
+        g.drawString(font, sc, width - font.width(sc) - 10, height - 12, MUTED, false);
         if (follow) {
             String f = Component.translatable("create_universal.nav.following").getString();
-            g.drawString(font, f, width - font.width(f) - 10, height - 24, 0xFF7A8496);
+            g.drawString(font, f, width - font.width(f) - 10, height - 24, CUTheme.VERDIGRIS_LIGHT, false);
         }
     }
 
@@ -544,6 +559,9 @@ public class NavigationScreen extends Screen {
     public boolean mouseClicked(double mx, double my, int button) {
         if (super.mouseClicked(mx, my, button)) {
             return true;
+        }
+        if (mx < 4 + PANEL_W && my < panelBottom) {
+            return true; // en la ficha: ni elegir lo de debajo ni poner marcadores
         }
         dragged = false;
         if (button == 0) {

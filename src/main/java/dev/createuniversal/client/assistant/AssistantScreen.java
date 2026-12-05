@@ -1,5 +1,6 @@
 package dev.createuniversal.client.assistant;
 
+import dev.createuniversal.client.ui.CUTheme;
 import dev.createuniversal.network.AssistantInfoPayload;
 import dev.createuniversal.network.AssistantMarkPayload;
 import net.minecraft.client.Minecraft;
@@ -55,45 +56,44 @@ public class AssistantScreen extends Screen {
     protected void init() {
         String dest = dev.createuniversal.client.nav.NavClient.destination();
         if (info.piloting()) {
-            addRenderableWidget(Button.builder(Component.translatable("create_universal.assistant.stop"),
-                    b -> PacketDistributor.sendToServer(new dev.createuniversal.network.AssistantCommandPayload(info.pos(), false, "", 0, 0, 0)))
-                    .bounds(width / 2 - 100, height - 52, 200, 20).build());
+            addRenderableWidget(CUTheme.button(Component.translatable("create_universal.assistant.stop"),
+                    b -> PacketDistributor.sendToServer(new dev.createuniversal.network.AssistantCommandPayload(info.pos(), false, "", 0, 0, 0)),
+                    width / 2 - 100, height - 52, 200, 20));
         } else {
             Component label = dest != null
                     ? Component.translatable("create_universal.assistant.go", dev.createuniversal.client.nav.NavClient.targetNameOf(dest))
                     : Component.translatable("create_universal.assistant.go_none");
-            Button go = Button.builder(label, b -> {
+            Button go = CUTheme.button(label, b -> {
                 net.minecraft.world.phys.Vec3 p = dev.createuniversal.client.nav.NavClient.targetPosition(dest);
                 if (p != null) {
                     PacketDistributor.sendToServer(new dev.createuniversal.network.AssistantCommandPayload(info.pos(), true, dest, p.x, p.y, p.z));
                 }
-            }).bounds(width / 2 - 100, height - 52, 200, 20).build();
+            }, width / 2 - 100, height - 52, 200, 20);
             go.active = dest != null && info.gyroReady() && !info.engines().isEmpty();
             addRenderableWidget(go);
-            Button explore = Button.builder(Component.translatable("create_universal.assistant.explore"),
+            Button explore = CUTheme.button(Component.translatable("create_universal.assistant.explore"),
                     b -> PacketDistributor.sendToServer(new dev.createuniversal.network.AssistantCommandPayload(info.pos(), true,
-                            dev.createuniversal.registry.ShipAssistantBlockEntity.EXPLORE, 0, 0, 0)))
-                    .bounds(width / 2 - 100, height - 74, 200, 20).build();
+                            dev.createuniversal.registry.ShipAssistantBlockEntity.EXPLORE, 0, 0, 0)),
+                    width / 2 - 100, height - 74, 200, 20);
             explore.active = info.gyroReady() && !info.engines().isEmpty();
             addRenderableWidget(explore);
         }
         // Velocidad máxima del piloto: − y + a los lados del texto.
-        addRenderableWidget(Button.builder(Component.literal("−"), b -> PacketDistributor.sendToServer(
-                new dev.createuniversal.network.AssistantCommandPayload(info.pos(), false, "speed:-1", 0, 0, 0)))
-                .bounds(width / 2 - 100, height - 96, 20, 20).build());
-        addRenderableWidget(Button.builder(Component.literal("+"), b -> PacketDistributor.sendToServer(
-                new dev.createuniversal.network.AssistantCommandPayload(info.pos(), false, "speed:1", 0, 0, 0)))
-                .bounds(width / 2 + 80, height - 96, 20, 20).build());
+        addRenderableWidget(CUTheme.button(Component.literal("−"), b -> PacketDistributor.sendToServer(
+                new dev.createuniversal.network.AssistantCommandPayload(info.pos(), false, "speed:-1", 0, 0, 0)),
+                width / 2 - 100, height - 96, 20, 20));
+        addRenderableWidget(CUTheme.button(Component.literal("+"), b -> PacketDistributor.sendToServer(
+                new dev.createuniversal.network.AssistantCommandPayload(info.pos(), false, "speed:1", 0, 0, 0)),
+                width / 2 + 80, height - 96, 20, 20));
         int y = othersTop() + 12;
         for (int i = scroll; i < info.others().size() && y < height - 120; i++) {
             AssistantInfoPayload.OtherRow o = info.others().get(i);
             Component label = Component.translatable(o.marked() ? "create_universal.assistant.marked" : "create_universal.assistant.unmarked");
-            addRenderableWidget(Button.builder(label, b -> PacketDistributor.sendToServer(new AssistantMarkPayload(info.pos(), o.block())))
-                    .bounds(left() + 230, y - 2, 90, 14).build());
+            addRenderableWidget(CUTheme.button(label, b -> PacketDistributor.sendToServer(new AssistantMarkPayload(info.pos(), o.block())),
+                    left() + 230, y - 2, 90, 14));
             y += 16;
         }
-        addRenderableWidget(Button.builder(Component.translatable("gui.done"), b -> onClose())
-                .bounds(width / 2 - 50, height - 28, 100, 20).build());
+        addRenderableWidget(CUTheme.button(Component.translatable("gui.done"), b -> onClose(), width / 2 - 50, height - 28, 100, 20));
     }
 
     @Override
@@ -104,19 +104,27 @@ public class AssistantScreen extends Screen {
         return true;
     }
 
+    /** La hoja de pergamino va en el fondo: así los botones quedan encima. */
+    @Override
+    public void renderBackground(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
+        super.renderBackground(g, mouseX, mouseY, partialTick);
+        CUTheme.parchment(g, width / 2 - 178, 4, width / 2 + 178, height - 4);
+    }
+
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
         super.render(g, mouseX, mouseY, partialTick);
         int x = left();
-        g.drawCenteredString(font, title, width / 2, 10, 0xFFFFFFFF);
+        CUTheme.plaque(g, font, title, width / 2, 9);
         Component gyro = Component.translatable(info.gyroReady() ? "create_universal.assistant.gyro_ready" : "create_universal.assistant.gyro_off", 64);
-        g.drawCenteredString(font, gyro, width / 2, 22, info.gyroReady() ? 0xFF7CFF8A : 0xFFFFB050);
+        CUTheme.ink(g, font, gyro, width / 2 - font.width(gyro) / 2, 26, info.gyroReady() ? CUTheme.VERDIGRIS : CUTheme.VERMILION);
 
-        int y = 36;
-        g.drawString(font, Component.translatable("create_universal.assistant.engines_title"), x, y, 0xFF8FD6FF);
-        y += 10;
+        int y = 38;
+        CUTheme.ink(g, font, Component.translatable("create_universal.assistant.engines_title"), x, y, CUTheme.INK);
+        CUTheme.rule(g, x, x + 320, y + 9);
+        y += 12;
         if (info.engines().isEmpty()) {
-            g.drawString(font, Component.translatable("create_universal.assistant.no_engines"), x + 8, y, 0xFFFF8080);
+            CUTheme.ink(g, font, Component.translatable("create_universal.assistant.no_engines"), x + 8, y, CUTheme.VERMILION);
             y += 11;
         }
         for (AssistantInfoPayload.EngineRow e : info.engines()) {
@@ -124,47 +132,51 @@ public class AssistantScreen extends Screen {
                     .append(Component.translatable("create_universal.assistant.kind." + e.kind()))
                     .append(" — ").append(Component.translatable("create_universal.assistant.push", Component.translatable(
                             "create_universal.assistant.dir." + e.push())));
-            int color = e.efficiency() >= 100 ? 0xFFDDDDDD : e.efficiency() > 0 ? 0xFFFFD080 : 0xFFFF8080;
-            g.drawString(font, line, x + 8, y, color);
+            int color = e.efficiency() >= 100 ? CUTheme.INK : e.efficiency() > 0 ? 0xFF9A5B12 : CUTheme.VERMILION;
+            CUTheme.ink(g, font, line, x + 8, y, color);
             String eff = e.efficiency() + "%" + (e.active() ? " ●" : "");
-            g.drawString(font, eff, x + 320 - font.width(eff), y, color);
+            CUTheme.ink(g, font, eff, x + 320 - font.width(eff), y, e.active() ? CUTheme.VERDIGRIS : color);
             y += 11;
         }
         y += 4;
         String fuel = info.fuelCapacity() > 0
                 ? String.format(Locale.ROOT, "%,d / %,d mB", info.fuel(), info.fuelCapacity()) : "—";
-        g.drawString(font, Component.translatable("create_universal.assistant.fuel_line", fuel,
-                String.format(Locale.ROOT, "%.1f", info.mass() / 1000.0)), x, y, 0xFFB8C8E0);
+        CUTheme.ink(g, font, Component.translatable("create_universal.assistant.fuel_line", fuel,
+                String.format(Locale.ROOT, "%.1f", info.mass() / 1000.0)), x, y, CUTheme.INK_SOFT);
         if (info.energyCapacity() > 0 || info.solid() > 0) {
             y += 11;
             String energy = info.energyCapacity() > 0 ? String.format(Locale.ROOT, "%,d / %,d FE", info.energy(), info.energyCapacity()) : "—";
-            g.drawString(font, Component.translatable("create_universal.assistant.energy_line", energy, info.solid()), x, y, 0xFFB8C8E0);
+            CUTheme.ink(g, font, Component.translatable("create_universal.assistant.energy_line", energy, info.solid()), x, y, CUTheme.INK_SOFT);
         }
 
         int oy = othersTop();
-        g.drawString(font, Component.translatable("create_universal.assistant.others_title"), x, oy, 0xFF8FD6FF);
+        CUTheme.ink(g, font, Component.translatable("create_universal.assistant.others_title"), x, oy, CUTheme.INK);
+        CUTheme.rule(g, x, x + 320, oy + 9);
         oy += 12;
         if (info.others().isEmpty()) {
-            g.drawString(font, Component.translatable("create_universal.assistant.no_others"), x + 8, oy, 0xFF9AA4B4);
+            CUTheme.ink(g, font, Component.translatable("create_universal.assistant.no_others"), x + 8, oy, CUTheme.INK_FAINT);
         }
         for (int i = scroll; i < info.others().size() && oy < height - 120; i++) {
             AssistantInfoPayload.OtherRow o = info.others().get(i);
             ResourceLocation id = ResourceLocation.tryParse(o.block());
             Component name = id != null && BuiltInRegistries.BLOCK.containsKey(id)
                     ? BuiltInRegistries.BLOCK.get(id).getName() : Component.literal(o.block());
-            g.drawString(font, Component.literal(o.count() + " × ").append(name), x + 8, oy + 1, o.marked() ? 0xFF7CFF8A : 0xFFDDDDDD);
+            CUTheme.ink(g, font, Component.literal(o.count() + " × ").append(name), x + 8, oy + 1, o.marked() ? CUTheme.VERDIGRIS : CUTheme.INK);
             oy += 16;
         }
-        g.drawCenteredString(font, Component.translatable("create_universal.assistant.others_help"), width / 2, height - 120, 0xFF7A8496);
-        g.drawCenteredString(font, Component.translatable("create_universal.assistant.max_speed", info.maxSpeed()), width / 2, height - 90,
-                0xFFFFE066);
+        centered(g, Component.translatable("create_universal.assistant.others_help"), height - 120, CUTheme.INK_FAINT);
+        centered(g, Component.translatable("create_universal.assistant.max_speed", info.maxSpeed()), height - 90, CUTheme.INK);
         // Por qué no se puede encender el piloto (si no se puede).
         if (!info.piloting()) {
             String why = !info.gyroReady() ? "create_universal.assistant.why.gyro" : info.engines().isEmpty() ? "create_universal.assistant.why.engines"
                     : dev.createuniversal.client.nav.NavClient.destination() == null ? "create_universal.assistant.why.destination" : null;
             if (why != null) {
-                g.drawCenteredString(font, Component.translatable(why, 64), width / 2, height - 108, 0xFFFFB050);
+                centered(g, Component.translatable(why, 64), height - 108, CUTheme.VERMILION);
             }
         }
+    }
+
+    private void centered(GuiGraphics g, Component text, int y, int color) {
+        CUTheme.ink(g, font, text, width / 2 - font.width(text) / 2, y, color);
     }
 }
