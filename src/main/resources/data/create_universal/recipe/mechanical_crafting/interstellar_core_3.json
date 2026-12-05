@@ -1,0 +1,33 @@
+{
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": true,
+  "category": "misc",
+  "key": {
+    "N": {
+      "tag": "c:ingots/netherite"
+    },
+    "X": {
+      "item": "minecraft:echo_shard"
+    },
+    "C": {
+      "item": "create_universal:interstellar_core_2"
+    },
+    "S": {
+      "item": "minecraft:nether_star"
+    },
+    "A": {
+      "item": "create_universal:aerogel"
+    }
+  },
+  "pattern": [
+    "NAXAN",
+    "AXNXA",
+    "XNCNX",
+    "AXSXA",
+    "NAXAN"
+  ],
+  "result": {
+    "count": 1,
+    "id": "create_universal:interstellar_core_3"
+  }
+}

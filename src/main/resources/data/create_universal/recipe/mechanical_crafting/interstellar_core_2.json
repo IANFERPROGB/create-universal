@@ -1,0 +1,33 @@
+{
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": true,
+  "category": "misc",
+  "key": {
+    "B": {
+      "item": "create_universal:beryllium_ingot"
+    },
+    "S": {
+      "item": "create_universal:chromium_superalloy"
+    },
+    "C": {
+      "item": "create_universal:interstellar_core_1"
+    },
+    "D": {
+      "tag": "c:gems/diamond"
+    },
+    "E": {
+      "item": "minecraft:ender_eye"
+    }
+  },
+  "pattern": [
+    "BSESB",
+    "SDBDS",
+    "EBCBE",
+    "SDBDS",
+    "BSESB"
+  ],
+  "result": {
+    "count": 1,
+    "id": "create_universal:interstellar_core_2"
+  }
+}

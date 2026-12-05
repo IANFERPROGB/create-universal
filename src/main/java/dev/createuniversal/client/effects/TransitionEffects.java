@@ -85,11 +85,20 @@ public final class TransitionEffects {
             return;
         }
         boolean exit = pendingKind == TransitionEffectPayload.EXIT;
-        boolean rightWorld = exit ? mc.level.dimension() == CUDimensions.SPACE : mc.level.dimension() != CUDimensions.SPACE;
+        boolean jump = pendingKind == TransitionEffectPayload.JUMP;
+        boolean rightWorld = exit || jump ? CUDimensions.isSpace(mc.level.dimension()) : !CUDimensions.isSpace(mc.level.dimension());
         if (!rightWorld || mc.screen != null) {
             return;
         }
-        if (exit) {
+        if (jump) {
+            // Salto interestelar: destello blanco, sacudida y el silbido de algo que se estira.
+            flash = 1.0F;
+            black = 0.6F;
+            shake = 1.6F;
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ILLUSIONER_MIRROR_MOVE, 0.4F, 1.0F));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BEACON_DEACTIVATE, 0.7F, 1.0F));
+            mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, 0.5F, 0.8F));
+        } else if (exit) {
             flash = 1.0F;
             black = 1.0F;
             shake = 1.0F;

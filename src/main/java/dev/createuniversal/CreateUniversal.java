@@ -83,6 +83,10 @@ public final class CreateUniversal {
                 dev.createuniversal.network.GravityStatePayload.STREAM_CODEC, dev.createuniversal.network.GravityStatePayload::handle);
         event.registrar("1").playToClient(dev.createuniversal.network.GalaxySyncPayload.TYPE,
                 dev.createuniversal.network.GalaxySyncPayload.STREAM_CODEC, dev.createuniversal.network.GalaxySyncPayload::handle);
+        event.registrar("1").playToClient(dev.createuniversal.network.OpenJumpScreenPayload.TYPE,
+                dev.createuniversal.network.OpenJumpScreenPayload.STREAM_CODEC, dev.createuniversal.network.OpenJumpScreenPayload::handle);
+        event.registrar("1").playToServer(dev.createuniversal.network.JumpRequestPayload.TYPE,
+                dev.createuniversal.network.JumpRequestPayload.STREAM_CODEC, dev.createuniversal.network.JumpRequestPayload::handle);
     }
 
     public static ResourceLocation id(String path) {

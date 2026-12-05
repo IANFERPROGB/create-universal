@@ -1,0 +1,33 @@
+{
+  "type": "create:mechanical_crafting",
+  "accept_mirrored": true,
+  "category": "misc",
+  "key": {
+    "S": {
+      "item": "create_universal:chromium_superalloy"
+    },
+    "E": {
+      "item": "minecraft:ender_eye"
+    },
+    "P": {
+      "item": "create:precision_mechanism"
+    },
+    "J": {
+      "item": "create_universal:jump_cell"
+    },
+    "B": {
+      "item": "create:brass_casing"
+    }
+  },
+  "pattern": [
+    " SES ",
+    "SPJPS",
+    "EJBJE",
+    "SPJPS",
+    " SES "
+  ],
+  "result": {
+    "count": 1,
+    "id": "create_universal:interstellar_core_1"
+  }
+}

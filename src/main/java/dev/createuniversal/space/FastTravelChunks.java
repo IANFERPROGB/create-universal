@@ -101,7 +101,7 @@ public final class FastTravelChunks {
         boolean skipping = SPACE_SKIP.contains(id);
         double above = dev.createuniversal.CUConfig.NO_CHUNKS_ABOVE.get();
         boolean fast = above > 0 && (skipping ? speed > above - (SPACE_SKIP_ABOVE - SPACE_SKIP_BELOW) : speed > above);
-        boolean skip = fast && !nearSomething(pos, time);
+        boolean skip = fast && !nearSomething(level, pos, time);
         if (skip != skipping) {
             if (skip) {
                 SPACE_SKIP.add(id);
@@ -111,6 +111,24 @@ public final class FastTravelChunks {
             dev.createuniversal.CreateUniversal.LOGGER.debug("Espacio: {} a {} b/s: {}", player.getScoreboardName(), Math.round(speed),
                     skip ? "sin cargar chunks" : "carga normal");
         }
+    }
+
+    /** Lo mismo en cualquier espacio: en el espacio profundo, cerca de la estrella o de un planeta de su casilla. */
+    public static boolean nearSomething(ServerLevel level, Vec3 pos, double time) {
+        if (level.dimension() != CUDimensions.DEEP_SPACE) {
+            return nearSomething(pos, time);
+        }
+        dev.createuniversal.space.galaxy.GeneratedSystem system =
+                dev.createuniversal.space.galaxy.StarCells.systemAt(level.getServer(), pos.x, pos.z);
+        if (system == null) {
+            return false;
+        }
+        for (SolarSystem.Body b : system.bodies()) {
+            if (pos.distanceTo(system.position(b, time)) - b.radius() < Math.max(3_000.0, b.radius())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Cerca de un astro (a menos de su radio de la superficie, 3.000 bloques como poco) o de un campo de rocas. */

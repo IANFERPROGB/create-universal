@@ -60,6 +60,12 @@ public final class ShipTransfer {
      * @return true si se ha movido
      */
     public static boolean transfer(ServerSubLevel root, ServerLevel target, Vec3 newRootPosition, CompoundTag userData) {
+        return transfer(root, target, newRootPosition, userData, CUDimensions.isSpace(target.dimension())
+                ? dev.createuniversal.network.TransitionEffectPayload.EXIT : dev.createuniversal.network.TransitionEffectPayload.REENTRY);
+    }
+
+    /** Igual, eligiendo el efecto que ven los jugadores que van a bordo ({@code TransitionEffectPayload}). */
+    public static boolean transfer(ServerSubLevel root, ServerLevel target, Vec3 newRootPosition, CompoundTag userData, int effect) {
         ServerLevel source = root.getLevel();
         ServerSubLevelContainer sourceContainer = SubLevelContainer.getContainer(source);
         ServerSubLevelContainer targetContainer = SubLevelContainer.getContainer(target);
@@ -284,9 +290,7 @@ public final class ShipTransfer {
                 if (descent) {
                     LandingLock.markPlayer(p);
                 }
-                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new dev.createuniversal.network.TransitionEffectPayload(
-                        target.dimension() == CUDimensions.SPACE ? dev.createuniversal.network.TransitionEffectPayload.EXIT
-                                : dev.createuniversal.network.TransitionEffectPayload.REENTRY));
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, new dev.createuniversal.network.TransitionEffectPayload(effect));
                 UUID vehicleId = riding.get(p.getUUID());
                 if (vehicleId == null && newShip != null && worldEntityPlotPos.containsKey(p)) {
                     // De pie: anclado a la nave 1,5 s para no atravesarla mientras el cliente la carga.
