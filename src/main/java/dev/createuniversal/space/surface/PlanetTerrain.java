@@ -25,6 +25,8 @@ public final class PlanetTerrain {
     /** Celdas de cráteres generados: tamaño en bloques y probabilidad de que la celda tenga uno. */
     private static final double[] CRATER_CELLS = {2048, 512, 128, 32, 8};
     private static final double[] CRATER_CHANCE = {0.35, 0.45, 0.55, 0.6, 0.5};
+    /** Ancho (bloques) de la franja junto al borde este donde el detalle se funde con el del borde oeste. */
+    private static final double SEAM_BAND = 1024.0;
 
     private final PlanetSurface surface;
     private final int width;
@@ -119,7 +121,26 @@ public final class PlanetTerrain {
         }
         double big = surface.scaleHeight(bicubic(lon, lat));
         double mare = darkness(lon, lat);
-        return big + craters(x, z, mare) + roughness(x, z);
+        return big + wrappedDetail(x, z, mare);
+    }
+
+    /**
+     * Cráteres y ondulaciones sin salto al dar la vuelta al mapa: en la última franja antes del borde este se pasa poco a
+     * poco al detalle del borde oeste, así que los dos lados casan. Fuera de esa franja el terreno es el de siempre.
+     */
+    private double wrappedDetail(double x, double z, double mare) {
+        double half = surface.halfWidth();
+        double w = half * 2.0;
+        x = x - w * Math.floor((x + half) / w);
+        double here = craters(x, z, mare) + roughness(x, z);
+        double edge = half - x;
+        if (edge >= SEAM_BAND) {
+            return here;
+        }
+        double t = 1.0 - edge / SEAM_BAND;
+        t = t * t * (3.0 - 2.0 * t);
+        double other = craters(x - w, z, mare) + roughness(x - w, z);
+        return here + (other - here) * t;
     }
 
     /** 0 = zona clara (tierras altas de la Luna, polvo de Marte), 1 = zona oscura (mares lunares, roca marciana). */
