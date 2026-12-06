@@ -302,6 +302,22 @@ public final class ShipTransfer {
                     // De pie: anclado a la nave 1,5 s para no atravesarla mientras el cliente la carga.
                     ShipAnchor.anchorStanding(p, newShip, shifted(worldEntityPlotPos.get(p), plotShift.get(oldShip.getUniqueId())));
                 }
+                Entity seatEntity = vehicleId != null ? recreated.get(vehicleId) : null;
+                if (seatEntity instanceof com.simibubi.create.content.contraptions.actors.seat.SeatEntity && newShip != null
+                        && ShipAnchor.isHeld(newShip) && target.getBlockState(seatEntity.blockPosition()).getBlock()
+                        instanceof com.simibubi.create.content.contraptions.actors.seat.SeatBlock) {
+                    // Asiento de Create (1.1.0-alpha.3.8): no se le sienta aún. Sentado, el jugador está en las coordenadas
+                    // de la zona interna de la nave, y si su cliente todavía no tiene la nave se queda ahí, en el vacío: sin
+                    // poder moverse, sin mano y con la vista temblando. Espera de pie en su asiento y se sienta cuando su
+                    // cliente ya tiene la nave (al soltarla ShipAnchor). El asiento se vuelve a crear entonces, como al hacer
+                    // clic en él: el de ahora se borraría solo al no tener pasajero.
+                    net.minecraft.core.BlockPos seatPos = seatEntity.blockPosition();
+                    ShipAnchor.anchorStanding(p, newShip, seatEntity.position());
+                    ShipAnchor.seatOnRelease(p, newShip, seatPos);
+                    seatEntity.discard();
+                    CreateUniversal.LOGGER.info("{} se sentará en su asiento {} cuando su cliente tenga la nave", p.getScoreboardName(), seatPos);
+                    vehicleId = null;
+                }
                 if (vehicleId != null) {
                     // Se sienta en el mismo tick: el asiento de Create se borra solo si en su primer tick no tiene pasajero.
                     Entity vehicle = recreated.get(vehicleId);

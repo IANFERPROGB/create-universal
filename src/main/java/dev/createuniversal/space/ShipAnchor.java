@@ -54,6 +54,8 @@ public final class ShipAnchor {
         final Vector3d angularVelocity;
         final Map<UUID, Vec3> standing = new HashMap<>();
         final List<UUID> passengers = new ArrayList<>();
+        /** Jugadores que se sientan en su asiento de Create al soltar la nave (bloque del asiento, en la zona interna). */
+        final Map<UUID, net.minecraft.core.BlockPos> seats = new HashMap<>();
         final long startMs = System.currentTimeMillis();
         /** En el espacio la nave se congela respecto al astro más cercano, que sigue moviéndose por su órbita. */
         final SolarSystem.Body frame;
@@ -132,6 +134,14 @@ public final class ShipAnchor {
         Hold hold = HOLDS.get(ship.getUniqueId());
         if (hold != null) {
             hold.standing.put(player.getUUID(), plotPos);
+        }
+    }
+
+    /** Al soltar la nave, sienta al jugador en su asiento de Create (en {@code seat}, coordenadas de la zona interna). */
+    public static void seatOnRelease(ServerPlayer player, ServerSubLevel ship, net.minecraft.core.BlockPos seat) {
+        Hold hold = HOLDS.get(ship.getUniqueId());
+        if (hold != null) {
+            hold.seats.put(player.getUUID(), seat);
         }
     }
 
@@ -244,6 +254,18 @@ public final class ShipAnchor {
             if (hold.level.getPlayerByUUID(id) instanceof ServerPlayer p && p.level() == hold.level) {
                 p.setDeltaMovement(tickVelocity);
                 p.connection.send(new ClientboundSetEntityMotionPacket(p));
+            }
+        }
+        for (Map.Entry<UUID, net.minecraft.core.BlockPos> e : hold.seats.entrySet()) {
+            if (hold.level.getPlayerByUUID(e.getKey()) instanceof ServerPlayer p && p.level() == hold.level && !p.isPassenger()) {
+                boolean seat = hold.level.getBlockState(e.getValue()).getBlock()
+                        instanceof com.simibubi.create.content.contraptions.actors.seat.SeatBlock
+                        && !com.simibubi.create.content.contraptions.actors.seat.SeatBlock.isSeatOccupied(hold.level, e.getValue());
+                if (seat) {
+                    com.simibubi.create.content.contraptions.actors.seat.SeatBlock.sitDown(hold.level, e.getValue(), p);
+                }
+                CreateUniversal.LOGGER.info("{} vuelve a su asiento {} al soltar la nave: {}", p.getScoreboardName(), e.getValue(),
+                        seat && p.isPassenger() ? "sí" : "no");
             }
         }
         CreateUniversal.LOGGER.info("Nave {} sale de la espera de llegada tras {} ms ({}), velocidad devuelta {} b/s, {} de pie, {} sentados",
