@@ -1,7 +1,9 @@
 package dev.createuniversal.space;
 
 import dev.createuniversal.CUConfig;
+import com.mojang.serialization.Codec;
 import dev.createuniversal.CreateUniversal;
+import dev.ryanhcode.sable.api.sublevel.ticket.SubLevelLoadingTicketType;
 import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.api.sublevel.SubLevelObserver;
@@ -14,7 +16,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.ChunkPos;
+import net.minecraft.util.Unit;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.common.world.chunk.RegisterTicketControllersEvent;
@@ -50,12 +52,17 @@ public final class ShipKeeper {
     private static final double IMPACT_WARN = 120.0;
     private static final double SUPPLY_WARN = 300.0;
 
+    /**
+     * Hasta la alpha.3.4 las naves se mantenían cargadas forzando con tickets normales los chunks de su zona interna. Esos
+     * chunks son de Sable y nunca están "listos para guardar", así que al cerrar el juego se quedaba esperando para siempre.
+     * Ya no se usa: solo sigue registrado para que, al abrir un mundo antiguo, se quiten los tickets que quedaran guardados.
+     */
     public static final TicketController TICKETS = new TicketController(CreateUniversal.id("ships"),
-            // Al arrancar se quitan todos: el primer repaso vuelve a poner los que tocan.
             (level, helper) -> new ArrayList<>(helper.getEntityTickets().keySet()).forEach(helper::removeAllTickets));
 
-    /** Chunks cargados ahora por cada nave (clave del grupo). */
-    private static final Map<UUID, Set<Long>> LOADED = new HashMap<>();
+    /** Ticket de Sable que mantiene cargada una nave entera (se guarda con el mundo; cada repaso pone y quita los que tocan). */
+    private static final SubLevelLoadingTicketType<Unit> KEEP = SubLevelLoadingTicketType.create(CreateUniversal.id("ship_keeper"),
+            Codec.unit(Unit.INSTANCE));
     /** Avisos ya dados (nave + tipo), para no repetirlos: hasta cuándo callar (tiempo del Overworld). */
     private static final Map<String, Long> WARNED = new HashMap<>();
     private static final Set<UUID> OVER_LIMIT_WARNED = new HashSet<>();
@@ -172,7 +179,7 @@ public final class ShipKeeper {
             }
         }
 
-        Map<UUID, Set<Long>> wanted = new HashMap<>();
+        Set<ServerSubLevel> wanted = new HashSet<>();
         for (Map.Entry<UUID, List<List<ServerSubLevel>>> e : byOwner.entrySet()) {
             List<List<ServerSubLevel>> ships = e.getValue();
             ships.sort(Comparator.comparing(ShipSupplies::key));
@@ -187,40 +194,21 @@ public final class ShipKeeper {
             for (int i = 0; i < ships.size(); i++) {
                 List<ServerSubLevel> group = ships.get(i);
                 if (i < limit) {
-                    Set<Long> chunks = new HashSet<>();
-                    for (ServerSubLevel s : group) {
-                        var plot = s.getPlot();
-                        for (int cx = plot.getChunkMin().x; cx <= plot.getChunkMax().x; cx++) {
-                            for (int cz = plot.getChunkMin().z; cz <= plot.getChunkMax().z; cz++) {
-                                chunks.add(ChunkPos.asLong(cx, cz));
-                            }
-                        }
-                    }
-                    wanted.put(ShipSupplies.key(group), chunks);
+                    wanted.addAll(group);
                 }
                 warn(server, space, e.getKey(), group);
             }
         }
 
         // Quitar lo que ya no toca y poner lo nuevo.
-        for (Map.Entry<UUID, Set<Long>> old : LOADED.entrySet()) {
-            Set<Long> keep = wanted.getOrDefault(old.getKey(), Set.of());
-            for (long c : old.getValue()) {
-                if (!keep.contains(c)) {
-                    TICKETS.forceChunk(space, old.getKey(), ChunkPos.getX(c), ChunkPos.getZ(c), false, true);
-                }
+        for (var e : container.collectForceLoadTickets().entrySet()) {
+            if (!wanted.contains(e.getKey()) && e.getValue().stream().anyMatch(t -> t.type() == KEEP)) {
+                container.removeForceLoadTicket(e.getKey(), KEEP, Unit.INSTANCE);
             }
         }
-        for (Map.Entry<UUID, Set<Long>> now : wanted.entrySet()) {
-            Set<Long> had = LOADED.getOrDefault(now.getKey(), Set.of());
-            for (long c : now.getValue()) {
-                if (!had.contains(c)) {
-                    TICKETS.forceChunk(space, now.getKey(), ChunkPos.getX(c), ChunkPos.getZ(c), true, true);
-                }
-            }
+        for (ServerSubLevel s : wanted) {
+            container.addForceLoadTicket(s, KEEP, Unit.INSTANCE);
         }
-        LOADED.clear();
-        LOADED.putAll(wanted);
         long now = server.overworld().getGameTime();
         WARNED.values().removeIf(until -> until < now);
     }
