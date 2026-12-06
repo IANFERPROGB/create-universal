@@ -34,7 +34,8 @@ public final class Sunlight {
 
     /** ¿Es una dimensión del mod (espacio o un astro)? En el resto se deja la luz de Minecraft. */
     public static boolean handles(Level level) {
-        return CUDimensions.isSpace(level.dimension()) || PlanetSurface.byDimension(level.dimension()) != null;
+        return CUDimensions.isSpace(level.dimension()) || PlanetSurface.byDimension(level.dimension()) != null
+                || level.dimension() == CUDimensions.PLANETS;
     }
 
     /** El Sol visto desde ese punto (coordenadas del mundo, fuera de las naves), o null fuera del espacio y los astros. */
@@ -42,6 +43,9 @@ public final class Sunlight {
         double time = SpaceLayout.time(level);
         if (level.dimension() == CUDimensions.DEEP_SPACE) {
             return deepSpace(level, pos, time);
+        }
+        if (level.dimension() == CUDimensions.PLANETS) {
+            return generatedPlanet(level, pos, time);
         }
         SolarSystem.Body sunBody = SolarSystem.get("sun");
         Vec3 sunPos = SolarSystem.position(sunBody, time);
@@ -75,6 +79,36 @@ public final class Sunlight {
         Vec3 up = new Vec3(axes[1].x, axes[1].y, axes[1].z);
         if (watts > 0.0 && eclipsed(center.add(up.scale(body.radius() * 1.001)), sunPos, body, time)) {
             watts = 0.0;
+        }
+        return new Sun(dir, watts, air, true);
+    }
+
+    /**
+     * En un planeta generado (1.1.0-alpha.5): su estrella en el cielo de ese sitio (el planeta gira), con la luz de la
+     * estrella a la distancia real de su órbita y lo que deja pasar su aire (más espeso, menos: con 92 atmósferas casi
+     * nada). De noche, cero. Fuera de las baldosas con planeta, oscuridad.
+     */
+    private static Sun generatedPlanet(Level level, Vec3 pos, double time) {
+        dev.createuniversal.space.galaxy.Planet planet = dev.createuniversal.space.galaxy.PlanetTiles.planetAt(level, pos.x, pos.z);
+        dev.createuniversal.space.galaxy.GeneratedSystem system = planet != null
+                ? dev.createuniversal.space.galaxy.PlanetTiles.systemOf(level, planet) : null;
+        SolarSystem.Body body = system != null ? system.get(dev.createuniversal.space.galaxy.GeneratedSystem.planetId(planet)) : null;
+        if (body == null) {
+            return new Sun(new Vector3d(0, 1, 0), 0.0, false, true);
+        }
+        int tile = dev.createuniversal.space.galaxy.PlanetTiles.tileAt(pos.x, pos.z);
+        PlanetSurface surface = dev.createuniversal.space.galaxy.PlanetTiles.surface(planet);
+        double lat = surface.latitude(pos.z - dev.createuniversal.space.galaxy.PlanetTiles.centerZ(tile));
+        double lon = surface.longitude(pos.x - dev.createuniversal.space.galaxy.PlanetTiles.centerX(tile));
+        Vector3d[] axes = SolarSystem.horizonAxes(body, time, lat, lon);
+        Vec3 toSun = system.position(system.sun(), time).subtract(system.position(body, time)).normalize();
+        Vector3d dir = new Vector3d(dot(toSun, axes[0]), dot(toSun, axes[1]), dot(toSun, axes[2]));
+        double watts = SOLAR_CONSTANT * system.luminosity() / sq(Math.max(0.01, planet.orbitAu()));
+        boolean air = !planet.airless();
+        if (dir.y <= 0.0) {
+            watts = 0.0;
+        } else if (air) {
+            watts *= Math.pow(Math.max(0.02, Math.pow(0.75, planet.pressure())), Math.pow(airMass(dir.y), 0.678));
         }
         return new Sun(dir, watts, air, true);
     }

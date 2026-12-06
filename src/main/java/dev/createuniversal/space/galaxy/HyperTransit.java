@@ -176,13 +176,14 @@ public final class HyperTransit extends SavedData {
     private static final double MAX_PLAYER_SPEED = 200.0;
 
     /**
-     * Freno de seguridad (1.1.0-alpha.3.6): en el espacio no hay rozamiento, así que un jugador al que un error le da una
+     * Freno de seguridad (1.1.0-alpha.3.6; en todas las dimensiones desde la 1.1.0-alpha.5, también pasaba al bajar a un
+     * planeta generado): en el espacio no hay rozamiento, así que un jugador al que un error le da una
      * velocidad absurda sigue así para siempre (pasó al llegar de pie de un salto: cientos de miles de bloques por tick,
      * hasta el borde del mundo, y la velocidad quedaba guardada en el mundo). Se para en seco y se avisa en el registro.
      */
     @SubscribeEvent
     public static void onPlayerTick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
-        if (!(event.getEntity() instanceof ServerPlayer player) || !CUDimensions.isSpace(player.level())) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
             return;
         }
         Vec3 v = player.getDeltaMovement();

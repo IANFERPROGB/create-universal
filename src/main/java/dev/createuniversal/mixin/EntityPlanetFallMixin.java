@@ -11,7 +11,8 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 public abstract class EntityPlanetFallMixin {
     @ModifyVariable(method = "causeFallDamage", at = @At("HEAD"), argsOnly = true, ordinal = 0)
     private float create_universal$lowGravityFall(float fallDistance) {
-        PlanetSurface surface = PlanetSurface.byDimension(((LivingEntity) (Object) this).level().dimension());
+        LivingEntity self = (LivingEntity) (Object) this;
+        PlanetSurface surface = PlanetSurface.at(self.level(), self.getX(), self.getZ());
         return surface != null ? (float) (fallDistance * surface.gravity()) : fallDistance;
     }
 }

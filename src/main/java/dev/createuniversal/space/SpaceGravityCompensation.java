@@ -32,6 +32,10 @@ public final class SpaceGravityCompensation {
     /** Llamado desde el paso de física de Sable (ver {@link ShipAnchor#register()}). */
     public static void prePhysicsTick(SubLevelPhysicsSystem system, double timeStep) {
         ServerLevel level = system.getLevel();
+        if (level.dimension() == CUDimensions.PLANETS) {
+            generatedPlanets(system, level, timeStep);
+            return;
+        }
         boolean space = CUDimensions.isSpace(level.dimension());
         dev.createuniversal.space.surface.PlanetSurface surface = dev.createuniversal.space.surface.PlanetSurface.byDimension(level.dimension());
         if ((!space && surface == null) || !ipaBackendActive()) {
@@ -57,6 +61,34 @@ public final class SpaceGravityCompensation {
             }
             RigidBodyHandle handle = system.getPhysicsHandle(ship);
             if (handle != null && handle.isValid()) {
+                handle.addLinearAndAngularVelocity(correction, noSpin);
+            }
+        }
+    }
+
+    /**
+     * Planetas generados (1.1.0-alpha.5): todos comparten dimensión, así que la gravedad de cada nave es la del planeta de
+     * su baldosa. Se quita la que aplica el motor (la del Overworld si es el de Immersive Portals; si no, la de la
+     * dimensión, la de la Tierra) y se pone esa por la gravedad del planeta.
+     */
+    private static void generatedPlanets(SubLevelPhysicsSystem system, ServerLevel level, double timeStep) {
+        ServerSubLevelContainer container = SubLevelContainer.getContainer(level);
+        if (container == null) {
+            return;
+        }
+        Vector3d applied = DimensionPhysicsData.getGravity(ipaBackendActive() ? level.getServer().overworld() : level);
+        Vector3d noSpin = new Vector3d();
+        for (ServerSubLevel ship : container.getAllSubLevels()) {
+            if (ship.isRemoved() || ShipAnchor.isHeld(ship) || Moonlets.isMoonlet(ship)) {
+                continue;
+            }
+            var b = ship.boundingBox();
+            dev.createuniversal.space.surface.PlanetSurface surface = dev.createuniversal.space.surface.PlanetSurface.at(level,
+                    (b.minX() + b.maxX()) * 0.5, (b.minZ() + b.maxZ()) * 0.5);
+            double g = surface != null ? surface.gravity() : 1.0;
+            Vector3d correction = new Vector3d(applied).mul(g).sub(applied).mul(timeStep);
+            RigidBodyHandle handle = system.getPhysicsHandle(ship);
+            if (handle != null && handle.isValid() && correction.lengthSquared() > 0.0) {
                 handle.addLinearAndAngularVelocity(correction, noSpin);
             }
         }

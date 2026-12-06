@@ -58,6 +58,9 @@ public final class Breathing {
         if (OxygenZones.contains(level, pos)) {
             return true;
         }
+        if (breathablePlanet(level, pos.x, pos.z)) {
+            return true;
+        }
         try {
             return CompartmentTracker.isInSealedExact(level, pos);
         } catch (RuntimeException | LinkageError e) {
@@ -70,10 +73,16 @@ public final class Breathing {
      * con que una de sus caras dé a una sala con oxígeno. Si el bloque va en una nave, la posición es la de su zona interna.
      */
     public static boolean hasAirAround(Level level, BlockPos pos) {
-        if (!Sunlight.handles(level)) {
+        if (!Sunlight.handles(level) || breathablePlanet(level, pos.getX() + 0.5, pos.getZ() + 0.5)) {
             return true;
         }
         return OxygenZones.blockHasAir(level, pos);
+    }
+
+    /** ¿Es un planeta generado con aire que se respira (1.1.0-alpha.5)? Pocos: uno de cada sesenta. */
+    private static boolean breathablePlanet(Level level, double x, double z) {
+        dev.createuniversal.space.galaxy.Planet p = dev.createuniversal.space.galaxy.PlanetTiles.planetAt(level, x, z);
+        return p != null && p.breathable();
     }
 
     /** Primero: aquí no se respira. Así el casco de buceo del traje (de Create) saca el aire de la pechera. */

@@ -50,6 +50,12 @@ public final class GeneratedSurfaceSky {
         return (float) Mth.clamp((altitude + 0.06) / 0.2, 0.0, 1.0);
     }
 
+    /** Luz del día en ese punto del mapa de los planetas (0 a 1), o −1 si ahí no hay planeta conocido. */
+    public static float daylightAt(double x, double z, double time) {
+        Where w = where(x, z);
+        return w == null ? -1.0F : daylight(w, time);
+    }
+
     public static void paint(Matrix4f frustumMatrix, Matrix4f projection, Vec3 camPos, float partialTick, boolean farDepth) {
         Minecraft mc = Minecraft.getInstance();
         ClientLevel level = mc.level;

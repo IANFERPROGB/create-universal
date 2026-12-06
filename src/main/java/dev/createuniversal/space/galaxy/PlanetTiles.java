@@ -30,8 +30,8 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <ul>
  *   <li>Baldosas de {@link #TILE_W} × {@link #TILE_H} bloques (el mapa más grande, de 400 km de radio, mide 2,51 × 1,26
- *       millones), {@link #COLS} × {@link #ROWS} = 351, todo dentro de ±19 millones de bloques: las zonas internas de las
- *       naves de Sable empiezan en 20,48 millones.</li>
+ *       millones), {@link #COLS} × {@link #ROWS} = 45, todo dentro de ±6,8 millones de bloques, a la escala de los mapas
+ *       de la Luna y Marte (1.1.0-alpha.5; antes 351 hasta ±19 millones, sin probar si la física aguanta tan lejos).</li>
  *   <li>Cada planeta es un {@link PlanetSurface} hecho a partir de sus datos (radio del mapa, gravedad, aire, color del
  *       cielo) y un {@link PlanetTerrain} con el relieve del estilo de su tipo; el mapa va centrado en su baldosa.</li>
  *   <li>Qué planeta hay en cada baldosa lo necesitan el generador de chunks (en sus propios hilos) y el cliente (colores
@@ -42,8 +42,8 @@ public final class PlanetTiles extends SavedData {
     private static final String NAME = CreateUniversal.MOD_ID + "_planet_tiles";
     public static final double TILE_W = 2_700_000.0;
     public static final double TILE_H = 1_400_000.0;
-    public static final int COLS = 13;
-    public static final int ROWS = 27;
+    public static final int COLS = 5;
+    public static final int ROWS = 9;
     /** Nombres de los bloques teñidos del suelo de los planetas generados. */
     public static final PlanetSurface.Palette PALETTE = new PlanetSurface.Palette("planet_soil", "planet_soil_dark", "planet_rock",
             "planet_rock_dark");
@@ -123,6 +123,24 @@ public final class PlanetTiles extends SavedData {
         }
         Galaxy galaxy = client ? ClientGalaxy.galaxy() : serverGalaxy;
         return galaxy == null ? null : galaxy.planet(key);
+    }
+
+    /** El planeta en un punto de un mundo (solo en la dimensión de los planetas), o null. */
+    public static Planet planetAt(net.minecraft.world.level.Level level, double x, double z) {
+        return level.dimension() == CUDimensions.PLANETS ? planetAt(level.isClientSide, x, z) : null;
+    }
+
+    /** El sistema de la estrella de un planeta, en el servidor o en el cliente, o null. */
+    public static GeneratedSystem systemOf(net.minecraft.world.level.Level level, Planet p) {
+        if (level instanceof net.minecraft.server.level.ServerLevel server) {
+            int cell = StarCells.assign(server.getServer(), p.star());
+            if (cell < 0) {
+                return null;
+            }
+            net.minecraft.world.phys.Vec3 c = StarCells.center(cell);
+            return StarCells.systemAt(server.getServer(), c.x, c.z);
+        }
+        return ClientGalaxy.systemOf(p.star());
     }
 
     // ---------------------------------------------------------------- superficie de cada planeta

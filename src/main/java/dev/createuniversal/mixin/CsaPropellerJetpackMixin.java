@@ -33,7 +33,7 @@ public abstract class CsaPropellerJetpackMixin {
             ci.cancel();
             return;
         }
-        PlanetSurface surface = PlanetSurface.byDimension(level.dimension());
+        PlanetSurface surface = PlanetSurface.at(level, x, z);
         if (surface != null && surface.pressure() < 0.1) {
             ci.cancel();
         }

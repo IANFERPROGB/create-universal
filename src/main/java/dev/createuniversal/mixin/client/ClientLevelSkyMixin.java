@@ -37,11 +37,20 @@ public abstract class ClientLevelSkyMixin {
     @Inject(method = "getSkyDarken", at = @At("RETURN"), cancellable = true)
     private void create_universal$surfaceDaylight(float partialTick, CallbackInfoReturnable<Float> cir) {
         ClientLevel self = (ClientLevel) (Object) this;
+        Vec3 cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        if (self.dimension() == dev.createuniversal.space.CUDimensions.PLANETS) {
+            // Planetas generados (1.1.0-alpha.5): el día de ese sitio del planeta donde está la cámara.
+            float day = dev.createuniversal.client.sky.GeneratedSurfaceSky.daylightAt(cam.x, cam.z,
+                    dev.createuniversal.client.sky.SpaceClock.renderTime(partialTick));
+            if (day >= 0.0F) {
+                cir.setReturnValue(0.2F + 0.8F * day);
+            }
+            return;
+        }
         dev.createuniversal.space.surface.PlanetSurface surface = dev.createuniversal.space.surface.PlanetSurface.byDimension(self.dimension());
         if (surface == null) {
             return;
         }
-        Vec3 cam = net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         float day = dev.createuniversal.client.sky.SurfaceSky.daylight(surface,
                 dev.createuniversal.client.sky.SpaceClock.renderTime(partialTick), cam.x, cam.z);
         cir.setReturnValue(0.2F + 0.8F * day);

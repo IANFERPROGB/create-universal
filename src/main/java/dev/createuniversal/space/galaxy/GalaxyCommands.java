@@ -115,6 +115,29 @@ public final class GalaxyCommands {
             target = starPos.add(new Vec3(1.0, 0.08, 0.3).normalize().scale(system.outerRadius() * 1.05));
             look = starPos.subtract(target);
         }
+        if (LAND.get()) {
+            // Con una nave a menos de 64 bloques (1.1.0-alpha.5), va la nave entera con quien lleve a bordo: así se prueba
+            // también la bajada de las naves.
+            net.minecraft.server.level.ServerLevel here = player.serverLevel();
+            var container = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(here);
+            dev.ryanhcode.sable.sublevel.ServerSubLevel ship = null;
+            double best = 64.0;
+            if (container != null) {
+                for (dev.ryanhcode.sable.sublevel.ServerSubLevel s : container.getAllSubLevels()) {
+                    double d = StarJump.center(s).distanceTo(player.position());
+                    if (!s.isRemoved() && d < best) {
+                        ship = s;
+                        best = d;
+                    }
+                }
+            }
+            if (ship != null && dev.createuniversal.space.ShipTransfer.transfer(ship, deep, target, new net.minecraft.nbt.CompoundTag(),
+                    dev.createuniversal.network.TransitionEffectPayload.JUMP, true)) {
+                c.getSource().sendSuccess(() -> Component.translatable("create_universal.galaxy.arrived", star.displayName(),
+                        fmt(star.distanceLy(), 2)), false);
+                return 1;
+            }
+        }
         if (player.isPassenger()) {
             player.stopRiding();
         }

@@ -43,8 +43,9 @@ public abstract class EntitySpaceGravityMixin {
             cir.setReturnValue(0.0);
             return;
         }
-        // En la Luna y en Marte, su gravedad (alpha.5).
-        dev.createuniversal.space.surface.PlanetSurface surface = dev.createuniversal.space.surface.PlanetSurface.byDimension(level.dimension());
+        // En la Luna y en Marte, su gravedad (alpha.5); en los planetas generados, la del planeta donde se está (1.1.0-alpha.5).
+        Entity self = (Entity) (Object) this;
+        dev.createuniversal.space.surface.PlanetSurface surface = dev.createuniversal.space.surface.PlanetSurface.at(level, self.getX(), self.getZ());
         if (surface != null) {
             cir.setReturnValue(cir.getReturnValue() * surface.gravity());
         }

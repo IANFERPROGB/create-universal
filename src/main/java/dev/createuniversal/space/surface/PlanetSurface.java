@@ -100,6 +100,19 @@ public record PlanetSurface(String bodyId, ResourceKey<Level> dimension, double 
         return null;
     }
 
+    /**
+     * La superficie en un punto de un mundo (1.1.0-alpha.5): la del astro de esa dimensión o, en la de los planetas
+     * generados, la del planeta de esa baldosa. Null fuera de las superficies.
+     */
+    public static PlanetSurface at(net.minecraft.world.level.Level level, double x, double z) {
+        PlanetSurface s = byDimension(level.dimension());
+        if (s != null || level.dimension() != dev.createuniversal.space.CUDimensions.PLANETS) {
+            return s;
+        }
+        dev.createuniversal.space.galaxy.Planet p = dev.createuniversal.space.galaxy.PlanetTiles.planetAt(level.isClientSide, x, z);
+        return p == null ? null : dev.createuniversal.space.galaxy.PlanetTiles.surface(p);
+    }
+
     public static PlanetSurface byBody(String bodyId) {
         for (PlanetSurface p : ALL) {
             if (p.bodyId().equals(bodyId)) {

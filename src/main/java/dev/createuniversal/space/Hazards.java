@@ -67,6 +67,19 @@ public final class Hazards {
             }
             return list;
         }
+        dev.createuniversal.space.galaxy.Planet generated = dev.createuniversal.space.galaxy.PlanetTiles.planetAt(level, pos.x, pos.z);
+        if (generated != null) {
+            // Planetas generados (1.1.0-alpha.5): sus peligros, cada uno con su mejora del traje; el corrosivo, como Venus.
+            for (dev.createuniversal.space.galaxy.Planet.Hazard h : generated.hazards()) {
+                list.add(switch (h) {
+                    case COLD -> Hazard.COLD;
+                    case HEAT -> Hazard.HEAT;
+                    case RADIATION -> Hazard.RADIATION;
+                    case CORROSIVE -> Hazard.VENUS;
+                });
+            }
+            return list;
+        }
         PlanetSurface surface = PlanetSurface.byDimension(level.dimension());
         if (surface == null) {
             return list;
