@@ -25,6 +25,7 @@ public final class CreateUniversalClient {
         NeoForge.EVENT_BUS.register(dev.createuniversal.client.effects.JumpEffects.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.client.effects.HyperspaceView.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.client.effects.JumpTrails.class);
+        NeoForge.EVENT_BUS.register(dev.createuniversal.client.ShipResync.class);
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent e) ->
                 e.registerAboveAll(CreateUniversal.id("jump"), dev.createuniversal.client.effects.JumpEffects::render));
         modBus.addListener(CreateUniversalClient::registerDimensionEffects);

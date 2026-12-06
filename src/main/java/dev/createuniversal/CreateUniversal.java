@@ -94,6 +94,8 @@ public final class CreateUniversal {
                 dev.createuniversal.network.JumpRequestPayload.STREAM_CODEC, dev.createuniversal.network.JumpRequestPayload::handle);
         event.registrar("1").playToClient(dev.createuniversal.network.JumpTrailPayload.TYPE,
                 dev.createuniversal.network.JumpTrailPayload.STREAM_CODEC, dev.createuniversal.network.JumpTrailPayload::handle);
+        event.registrar("1").playToClient(dev.createuniversal.network.ShipSyncPayload.TYPE,
+                dev.createuniversal.network.ShipSyncPayload.STREAM_CODEC, dev.createuniversal.network.ShipSyncPayload::handle);
         event.registrar("1").playToClient(dev.createuniversal.network.HyperspacePayload.TYPE,
                 dev.createuniversal.network.HyperspacePayload.STREAM_CODEC, dev.createuniversal.network.HyperspacePayload::handle);
     }

@@ -42,6 +42,8 @@ public final class ShipAnchor {
     private static final long SETTLE_MS = 750;
     /** Mínimo congelado, aunque los clientes ya la tengan. */
     private static final long MIN_HOLD_MS = 1000;
+    /** Vaivén de la nave congelada (bloques): más que la tolerancia con la que Sable decide si manda la posición (9,4e-4). */
+    private static final double WOBBLE = 0.002;
     /** Máximo congelado pase lo que pase. */
     private static final long MAX_HOLD_MS = 15000;
 
@@ -173,7 +175,13 @@ public final class ShipAnchor {
             if (handle == null || !handle.isValid()) {
                 continue;
             }
-            handle.teleport(hold.positionAt(SpaceLayout.time(system.getLevel())), hold.orientation);
+            // Un vaivén de 2 milésimas de bloque (no se ve) para que Sable mande la posición a los clientes cada tick: solo
+            // la manda si la nave se mueve más de una milésima. Quieta del todo, el cliente se quedaba con la interpolación
+            // del salto (la nave tiene la misma UUID en el hiperespacio y en el destino) y la veía a medio camino: la
+            // cámara temblaba y no se podía uno mover ni bajar del asiento hasta que algo movía la nave (1.1.0-alpha.3.9).
+            Vector3d at = hold.positionAt(SpaceLayout.time(system.getLevel()));
+            double wobble = (system.getLevel().getGameTime() & 1L) == 0L ? WOBBLE : -WOBBLE;
+            handle.teleport(new Vector3d(at.x, at.y + wobble, at.z), hold.orientation);
             Vector3d lin = handle.getLinearVelocity(new Vector3d()).negate();
             Vector3d ang = handle.getAngularVelocity(new Vector3d()).negate();
             handle.addLinearAndAngularVelocity(lin, ang);
@@ -254,6 +262,16 @@ public final class ShipAnchor {
             if (hold.level.getPlayerByUUID(id) instanceof ServerPlayer p && p.level() == hold.level) {
                 p.setDeltaMovement(tickVelocity);
                 p.connection.send(new ClientboundSetEntityMotionPacket(p));
+            }
+        }
+        // Su pose de verdad a los clientes que la tienen: si alguno la ve a medio camino del salto, la corrige (ShipResync).
+        var pose = ship.logicalPose();
+        dev.createuniversal.network.ShipSyncPayload sync = new dev.createuniversal.network.ShipSyncPayload(hold.ship,
+                pose.position().x, pose.position().y, pose.position().z,
+                pose.orientation().x, pose.orientation().y, pose.orientation().z, pose.orientation().w);
+        for (UUID id : ship.getTrackingPlayers()) {
+            if (hold.level.getPlayerByUUID(id) instanceof ServerPlayer p) {
+                net.neoforged.neoforge.network.PacketDistributor.sendToPlayer(p, sync);
             }
         }
         for (Map.Entry<UUID, net.minecraft.core.BlockPos> e : hold.seats.entrySet()) {

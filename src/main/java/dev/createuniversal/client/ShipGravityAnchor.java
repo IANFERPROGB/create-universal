@@ -26,6 +26,9 @@ public final class ShipGravityAnchor {
     /** Lo más que se mueve una persona respecto a la nave en un tick (andar, saltar, caer dentro de una sala). */
     private static final double MAX_STEP = 2.0;
 
+    /** Más que esto en un tick no es un tirón sino una recolocación (de la nave o del jugador): no se corrige. */
+    private static final double RESYNC_STEP = 100.0;
+
     private static UUID lastShip;
     private static net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> lastDimension;
     /** Ojos en coordenadas de la nave, el tick anterior. */
@@ -56,6 +59,12 @@ public final class ShipGravityAnchor {
         Direction up = state != null && state.ship() != null ? state.down().getOpposite() : Direction.UP;
         Vec3 upLocal = new Vec3(up.getStepX(), up.getStepY(), up.getStepZ());
         double step = eye.distanceTo(lastEye);
+        if (step > RESYNC_STEP) {
+            // No es un tirón de la física sino que la nave (o el jugador) se ha recolocado: cientos de bloques o millones,
+            // como al corregir una nave recién llegada de un salto (ShipResync). Se toma la posición nueva como buena.
+            remember(ship, eye, false);
+            return;
+        }
         boolean glitch = step > MAX_STEP || (!wasSeated && crossesSolid(player, lastEye, eye, upLocal, eyes));
         if (glitch) {
             // Vuelve a su sitio en la nave, con la nave donde está ahora.
@@ -71,6 +80,12 @@ public final class ShipGravityAnchor {
             return;
         }
         remember(ship, eye, false);
+    }
+
+    /** Olvida la última posición buena (tras recolocar la nave, la de antes ya no sirve). */
+    public static void reset() {
+        lastShip = null;
+        lastEye = null;
     }
 
     private static void remember(SubLevel ship, Vec3 eye, boolean seated) {
