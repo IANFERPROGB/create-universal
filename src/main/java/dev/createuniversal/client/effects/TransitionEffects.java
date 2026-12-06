@@ -86,11 +86,17 @@ public final class TransitionEffects {
         }
         boolean exit = pendingKind == TransitionEffectPayload.EXIT;
         boolean jump = pendingKind == TransitionEffectPayload.JUMP;
-        boolean rightWorld = exit || jump ? CUDimensions.isSpace(mc.level.dimension()) : !CUDimensions.isSpace(mc.level.dimension());
+        boolean hyper = pendingKind == TransitionEffectPayload.HYPER_ENTER;
+        boolean inHyper = mc.level.dimension() == CUDimensions.HYPERSPACE;
+        boolean rightWorld = hyper ? inHyper
+                : jump ? CUDimensions.isSpace(mc.level.dimension()) && !inHyper
+                : exit ? CUDimensions.isSpace(mc.level.dimension()) : !CUDimensions.isSpace(mc.level.dimension());
         if (!rightWorld || mc.screen != null) {
             return;
         }
-        if (jump) {
+        if (hyper) {
+            JumpEffects.enterHyperspace();
+        } else if (jump) {
             // Salto interestelar: la llegada la pinta JumpEffects (destello, sacudida, estelas que frenan).
             JumpEffects.arrive();
         } else if (exit) {

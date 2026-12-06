@@ -10,11 +10,14 @@ public final class CUDimensions {
     /** Los demás sistemas estelares, cada uno en su casilla (sección 10 del diseño, alpha.2). */
     public static final ResourceKey<Level> DEEP_SPACE = ResourceKey.create(Registries.DIMENSION, CreateUniversal.id("deep_space"));
 
+    /** El túnel del salto interestelar (1.1.0-alpha.3.6): la nave pasa aquí unos segundos entre una estrella y otra. */
+    public static final ResourceKey<Level> HYPERSPACE = ResourceKey.create(Registries.DIMENSION, CreateUniversal.id("hyperspace"));
+
     private CUDimensions() {}
 
-    /** ¿Es vacío (el sistema solar o el espacio profundo)? Sin gravedad, sin aire, sin tiempo atmosférico. */
+    /** ¿Es vacío (el sistema solar, el espacio profundo o el hiperespacio)? Sin gravedad, sin aire, sin tiempo atmosférico. */
     public static boolean isSpace(ResourceKey<Level> dimension) {
-        return dimension == SPACE || dimension == DEEP_SPACE;
+        return dimension == SPACE || dimension == DEEP_SPACE || dimension == HYPERSPACE;
     }
 
     public static boolean isSpace(Level level) {

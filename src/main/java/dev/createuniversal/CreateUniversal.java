@@ -35,6 +35,7 @@ public final class CreateUniversal {
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.SpaceCommands.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.galaxy.GalaxyCommands.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.galaxy.StarCells.class);
+        NeoForge.EVENT_BUS.register(dev.createuniversal.space.galaxy.HyperTransit.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.SpaceGate.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.ShipDestruction.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.DebrisSites.class);
@@ -91,6 +92,10 @@ public final class CreateUniversal {
                 dev.createuniversal.network.JumpChargePayload.STREAM_CODEC, dev.createuniversal.network.JumpChargePayload::handle);
         event.registrar("1").playToServer(dev.createuniversal.network.JumpRequestPayload.TYPE,
                 dev.createuniversal.network.JumpRequestPayload.STREAM_CODEC, dev.createuniversal.network.JumpRequestPayload::handle);
+        event.registrar("1").playToClient(dev.createuniversal.network.JumpTrailPayload.TYPE,
+                dev.createuniversal.network.JumpTrailPayload.STREAM_CODEC, dev.createuniversal.network.JumpTrailPayload::handle);
+        event.registrar("1").playToClient(dev.createuniversal.network.HyperspacePayload.TYPE,
+                dev.createuniversal.network.HyperspacePayload.STREAM_CODEC, dev.createuniversal.network.HyperspacePayload::handle);
     }
 
     public static ResourceLocation id(String path) {

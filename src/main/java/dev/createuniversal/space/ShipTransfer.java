@@ -66,6 +66,12 @@ public final class ShipTransfer {
 
     /** Igual, eligiendo el efecto que ven los jugadores que van a bordo ({@code TransitionEffectPayload}). */
     public static boolean transfer(ServerSubLevel root, ServerLevel target, Vec3 newRootPosition, CompoundTag userData, int effect) {
+        return transfer(root, target, newRootPosition, userData, effect, false);
+    }
+
+    /** Igual; con {@code stop} la nave llega parada, sin velocidad ni giro (el salto interestelar, 1.1.0-alpha.3.6). */
+    public static boolean transfer(ServerSubLevel root, ServerLevel target, Vec3 newRootPosition, CompoundTag userData, int effect,
+                                   boolean stop) {
         ServerLevel source = root.getLevel();
         ServerSubLevelContainer sourceContainer = SubLevelContainer.getContainer(source);
         ServerSubLevelContainer targetContainer = SubLevelContainer.getContainer(target);
@@ -236,7 +242,7 @@ public final class ShipTransfer {
             Vector3d ang = tag.contains("angular_velocity") ? SableNBTUtils.readVector3d(tag.getCompound("angular_velocity")) : new Vector3d();
             // La Tierra recorre su órbita (~16 b/s): lo que sale de ella la lleva consigo y lo que vuelve la pierde.
             Vector3d earth = earthVelocity(source, target);
-            ShipAnchor.holdShip(ship, target, lin.add(earth), ang);
+            ShipAnchor.holdShip(ship, target, stop ? new Vector3d() : lin.add(earth), stop ? new Vector3d() : ang);
         }
         ShipAnchor.group(new ArrayList<>(loaded.values()));
         ArrivalChunks.load(target, loaded.values());

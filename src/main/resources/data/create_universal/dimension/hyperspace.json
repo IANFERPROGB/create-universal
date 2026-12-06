@@ -1,0 +1,13 @@
+{
+  "type": "create_universal:hyperspace",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "create_universal:space",
+      "layers": [],
+      "lakes": false,
+      "features": false,
+      "structure_overrides": []
+    }
+  }
+}

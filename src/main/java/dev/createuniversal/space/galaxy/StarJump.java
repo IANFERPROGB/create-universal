@@ -2,6 +2,7 @@ package dev.createuniversal.space.galaxy;
 
 import dev.createuniversal.CreateUniversal;
 import dev.createuniversal.network.JumpChargePayload;
+import dev.createuniversal.network.JumpTrailPayload;
 import dev.createuniversal.network.TransitionEffectPayload;
 import dev.createuniversal.registry.CUParticles;
 import dev.createuniversal.registry.CruiseDriveBlockEntity;
@@ -11,6 +12,8 @@ import dev.createuniversal.space.ShipTransfer;
 import dev.createuniversal.space.SolarSystem;
 import dev.createuniversal.space.SpaceLayout;
 import dev.ryanhcode.sable.Sable;
+import dev.ryanhcode.sable.api.sublevel.ServerSubLevelContainer;
+import dev.ryanhcode.sable.api.sublevel.SubLevelContainer;
 import dev.ryanhcode.sable.sublevel.ServerSubLevel;
 import dev.ryanhcode.sable.sublevel.SubLevel;
 import net.minecraft.ChatFormatting;
@@ -27,6 +30,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * El salto interestelar (1.1.0-alpha.3, D97, D98, D100). Lo hace el Motor de crucero con un núcleo interestelar:
@@ -42,6 +46,8 @@ import java.util.List;
  */
 public final class StarJump {
     public static final int CHARGE_TICKS = 400;
+    /** Tras la carga, un segundo de arranque antes de entrar en el hiperespacio (1.1.0-alpha.3.6). */
+    public static final int LAUNCH_TICKS = 20;
     public static final String SOL = "sol";
     public static final int MB_PER_LY = 100;
     private static final double SOL_EDGE = 1_050_000.0;
@@ -160,7 +166,7 @@ public final class StarJump {
     public static Result tick(CruiseDriveBlockEntity drive, String target, int charge) {
         ServerLevel level = (ServerLevel) drive.getLevel();
         float progress = charge / (float) CHARGE_TICKS;
-        if (charge % 20 == 0) {
+        if (charge % 20 == 0 && charge <= CHARGE_TICKS) {
             Component problem = problem(drive, target);
             if (problem != null) {
                 tell(level, drive, Component.translatable("create_universal.jump.cancelled", problem).withStyle(ChatFormatting.RED));
@@ -174,7 +180,7 @@ public final class StarJump {
             }
             level.playSound(null, drive.getBlockPos(), SoundEvents.BEACON_AMBIENT, SoundSource.BLOCKS, 2.0F, 0.5F + 1.5F * progress);
         }
-        if (charge % 5 == 0) {
+        if (charge % 5 == 0 && charge < CHARGE_TICKS) {
             sendCharge(level, drive, progress);
         }
         Vec3 c = worldCenter(level, drive);
@@ -206,7 +212,113 @@ public final class StarJump {
         if (charge < CHARGE_TICKS) {
             return Result.CHARGING;
         }
+        if (charge == CHARGE_TICKS) {
+            launch(drive, target);
+        }
+        if (charge < CHARGE_TICKS + LAUNCH_TICKS) {
+            // El arranque: la luz se acumula detrás de la nave.
+            Vec3 dir = direction(level, drive, target);
+            if (dir != null) {
+                for (int i = 0; i < 6; i++) {
+                    Vec3 p = c.add(level.random.nextGaussian() * 1.5, level.random.nextGaussian() * 1.5, level.random.nextGaussian() * 1.5);
+                    level.sendParticles(CUParticles.STAR_STREAK.get(), p.x, p.y, p.z, 0, -dir.x, -dir.y, -dir.z, 1.5 + level.random.nextDouble() * 2.0);
+                }
+            }
+            return Result.CHARGING;
+        }
         return jump(drive, target) ? Result.JUMPED : Result.CANCELLED;
+    }
+
+    /**
+     * Fin de la carga: un segundo de arranque. Los de a bordo ven las estrellas estirarse; los de fuera, la nave cargándose
+     * de luz y luego saliendo disparada con su estela ({@link JumpTrailPayload}, que se encarga de los tiempos).
+     */
+    private static void launch(CruiseDriveBlockEntity drive, String target) {
+        ServerLevel level = (ServerLevel) drive.getLevel();
+        SubLevel ship = Sable.HELPER.getContaining(level, drive.getBlockPos());
+        Vec3 dir = direction(level, drive, target);
+        if (ship == null || dir == null) {
+            return;
+        }
+        launchFx(level, ship, dir);
+    }
+
+    /** El aviso del arranque: a los de a bordo, las estrellas estirándose; a todos los de cerca, la estela de salida. */
+    static void launchFx(ServerLevel level, SubLevel ship, Vec3 dir) {
+        Vec3 c = center(ship);
+        JumpChargePayload charge = new JumpChargePayload(2.0F);
+        for (ServerPlayer p : aboard(level, ship)) {
+            PacketDistributor.sendToPlayer(p, charge);
+        }
+        JumpTrailPayload trail = new JumpTrailPayload(c.x, c.y, c.z, (float) dir.x, (float) dir.y, (float) dir.z,
+                HyperTransit.size(ship), JumpTrailPayload.DEPART);
+        PacketDistributor.sendToPlayersNear(level, null, c.x, c.y, c.z, 3000.0, trail);
+        net.minecraft.core.BlockPos at = net.minecraft.core.BlockPos.containing(c);
+        level.playSound(null, at, SoundEvents.BEACON_POWER_SELECT, SoundSource.BLOCKS, 3.0F, 0.5F);
+        level.playSound(null, at, SoundEvents.WARDEN_SONIC_CHARGE, SoundSource.BLOCKS, 2.0F, 1.4F);
+    }
+
+    /** Salto pedido con {@code /cu galaxy hyperjump} (pruebas y operadores): sin motor, carga ni combustible. */
+    private record PendingLaunch(ServerLevel level, UUID ship, String target, int at, UUID player) {}
+
+    private static final List<PendingLaunch> PENDING = new java.util.ArrayList<>();
+
+    /** Empieza el arranque de la nave {@code ship} hacia {@code target}; null si va bien o el motivo si no. */
+    public static Component commandJump(ServerLevel level, ServerSubLevel ship, String target, ServerPlayer player) {
+        Plan plan = plan(level, ship, target);
+        if (plan == null) {
+            return Component.translatable("create_universal.jump.not_in_space");
+        }
+        if (target.equals(plan.origin().key())) {
+            return Component.translatable("create_universal.jump.already_here");
+        }
+        launchFx(level, ship, plan.dir());
+        PENDING.add(new PendingLaunch(level, ship.getUniqueId(), target, level.getServer().getTickCount() + LAUNCH_TICKS, player.getUUID()));
+        return null;
+    }
+
+    /** Desde {@link HyperTransit}: salen los saltos de comando cuyo arranque ha terminado. */
+    static void tickPending(MinecraftServer server) {
+        if (PENDING.isEmpty()) {
+            return;
+        }
+        for (PendingLaunch p : new java.util.ArrayList<>(PENDING)) {
+            if (server.getTickCount() < p.at()) {
+                continue;
+            }
+            PENDING.remove(p);
+            ServerSubLevelContainer container = SubLevelContainer.getContainer(p.level());
+            SubLevel s = container != null ? container.getSubLevel(p.ship()) : null;
+            Plan plan = s != null ? plan(p.level(), s, p.target()) : null;
+            if (s instanceof ServerSubLevel root && plan != null) {
+                ServerPlayer player = server.getPlayerList().getPlayer(p.player());
+                boolean bring = player != null && player.level() == p.level() && player.position().distanceTo(center(root)) < 1200.0;
+                if (depart(p.level(), root, plan) && bring && !player.level().dimension().equals(CUDimensions.HYPERSPACE)) {
+                    // Quien lo ha pedido va a bordo: encima de la nave, ya en el hiperespacio.
+                    ServerLevel hyper = server.getLevel(CUDimensions.HYPERSPACE);
+                    ServerSubLevelContainer hc = hyper != null ? SubLevelContainer.getContainer(hyper) : null;
+                    SubLevel there = hc != null ? hc.getSubLevel(p.ship()) : null;
+                    if (there != null) {
+                        var b = there.boundingBox();
+                        player.teleportTo(hyper, (b.minX() + b.maxX()) * 0.5, b.maxY() + 0.5, (b.minZ() + b.maxZ()) * 0.5,
+                                player.getYRot(), player.getXRot());
+                        PacketDistributor.sendToPlayer(player, new TransitionEffectPayload(TransitionEffectPayload.HYPER_ENTER));
+                    }
+                }
+            }
+        }
+    }
+
+    /** Hacia dónde sale la nave: hacia la estrella de destino (en el plano de la galaxia, casi horizontal). */
+    private static Vec3 direction(ServerLevel level, CruiseDriveBlockEntity drive, String target) {
+        SubLevel ship = Sable.HELPER.getContaining(level, drive.getBlockPos());
+        Origin origin = ship != null ? origin(level, center(ship)) : null;
+        double[] to = place(level.getServer(), target);
+        if (origin == null || to == null) {
+            return null;
+        }
+        Vec3 d = new Vec3(to[0] - origin.x(), (to[1] - origin.y()) * 0.2, to[2] - origin.z());
+        return d.lengthSqr() < 1e-9 ? new Vec3(-1, 0, 0) : d.normalize();
     }
 
     /** Mueve la nave; true si se ha movido. */
@@ -217,10 +329,26 @@ public final class StarJump {
         if (!(ship instanceof ServerSubLevel root)) {
             return false;
         }
+        Plan plan = plan(level, root, target);
+        if (plan == null) {
+            tell(level, drive, Component.translatable("create_universal.galaxy.no_cells").withStyle(ChatFormatting.RED));
+            return false;
+        }
+        drive.useFuel(fuelFor(plan.ly()));
+        drive.finishJump();
+        return depart(level, root, plan);
+    }
+
+    /** El salto ya calculado: de dónde a dónde, a cuántos años luz, dónde se aparece y hacia dónde se va. */
+    record Plan(Origin origin, String target, double ly, ServerLevel destination, Vec3 arrival, Vec3 dir) {}
+
+    /** Calcula el salto de una nave a {@code target}, o null si no se puede (fuera del espacio, destino sin casilla...). */
+    static Plan plan(ServerLevel level, SubLevel ship, String target) {
+        MinecraftServer server = level.getServer();
         Origin origin = origin(level, center(ship));
         double[] to = place(server, target);
         if (origin == null || to == null) {
-            return false;
+            return null;
         }
         double ly = origin.distanceTo(to[0], to[1], to[2]);
         // Se llega por el lado de donde se viene.
@@ -237,45 +365,50 @@ public final class StarJump {
             Star star = StarCells.galaxy(server).star(target);
             int cell = star == null ? -1 : StarCells.assign(server, star);
             if (cell < 0) {
-                tell(level, drive, Component.translatable("create_universal.galaxy.no_cells").withStyle(ChatFormatting.RED));
-                return false;
+                return null;
             }
             destination = server.getLevel(CUDimensions.DEEP_SPACE);
             Vec3 cellCenter = StarCells.center(cell);
             GeneratedSystem system = StarCells.systemAt(server, cellCenter.x, cellCenter.z);
             arrival = system.position(system.sun(), SpaceLayout.time(level)).add(back.scale(system.outerRadius() * 1.05));
         }
-        if (destination == null) {
+        return destination == null ? null : new Plan(origin, target, ly, destination, arrival, back.scale(-1.0));
+    }
+
+    /**
+     * La salida: estallido de luz donde estaba la nave (la estela la pinta cada cliente desde el aviso de {@link #launch})
+     * y la nave entra en el hiperespacio, donde {@link HyperTransit} la tiene hasta que llega.
+     */
+    static boolean depart(ServerLevel level, ServerSubLevel root, Plan plan) {
+        MinecraftServer server = level.getServer();
+        ServerLevel hyper = server.getLevel(CUDimensions.HYPERSPACE);
+        if (hyper == null) {
             return false;
         }
-        // La partida: túnel de estrellas para los de a bordo y un estallido de estelas en el motor.
-        sendCharge(level, drive, 2.0F);
-        Vec3 c = worldCenter(level, drive);
+        Vec3 c = center(root);
         burst(level, c, 3.0, 50);
-        drive.useFuel(fuelFor(ly));
-        drive.finishJump();
-        level.playSound(null, drive.getBlockPos(), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 1.5F, 0.5F);
-        boolean moved = ShipTransfer.transfer(root, destination, arrival, new CompoundTag(), TransitionEffectPayload.JUMP);
-        CreateUniversal.LOGGER.info("Salto interestelar de {} a {} ({} años luz): {}", origin.key(), target, fmt(ly),
-                moved ? "hecho" : "fallido");
+        level.sendParticles(CUParticles.JUMP_RING.get(), c.x, c.y, c.z, 0, 14.0, 0, 0, 1.0);
+        level.playSound(null, net.minecraft.core.BlockPos.containing(c), SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 2.0F, 0.5F);
+        UUID id = root.getUniqueId();
+        boolean moved = ShipTransfer.transfer(root, hyper, HyperTransit.lane(id), new CompoundTag(),
+                TransitionEffectPayload.HYPER_ENTER, true);
+        CreateUniversal.LOGGER.info("Salto interestelar de {} a {} ({} años luz): {}", plan.origin().key(), plan.target(), fmt(plan.ly()),
+                moved ? "en el hiperespacio" : "fallido");
         if (!moved) {
             return false;
         }
-        // La llegada: onda de choque grande y estelas alrededor de la nave.
-        burst(destination, arrival, 4.0, 90);
-        destination.sendParticles(CUParticles.JUMP_RING.get(), arrival.x, arrival.y, arrival.z, 0, 18.0, 0, 0, 1.0);
-        destination.sendParticles(CUParticles.JUMP_RING.get(), arrival.x, arrival.y, arrival.z, 0, 9.0, 0, 0, 1.0);
-        Component msg = Component.translatable("create_universal.jump.arrived", name(server, target), fmt(ly)).withStyle(ChatFormatting.AQUA);
-        for (ServerPlayer p : destination.players()) {
-            if (p.position().distanceTo(arrival) < 200.0) {
-                p.displayClientMessage(msg, false);
-            }
+        ServerSubLevelContainer container = SubLevelContainer.getContainer(hyper);
+        SubLevel inHyper = container != null ? container.getSubLevel(id) : null;
+        if (!(inHyper instanceof ServerSubLevel shipInHyper)) {
+            CreateUniversal.LOGGER.error("La nave {} no está en el hiperespacio tras moverla", id);
+            return true;
         }
+        HyperTransit.begin(server, shipInHyper, plan.destination().dimension(), plan.arrival(), plan.dir(), plan.target(), plan.ly());
         return true;
     }
 
     /** Estelas que salen disparadas de un punto en todas direcciones. */
-    private static void burst(ServerLevel level, Vec3 c, double radius, int count) {
+    static void burst(ServerLevel level, Vec3 c, double radius, int count) {
         for (int i = 0; i < count; i++) {
             Vec3 d = new Vec3(level.random.nextGaussian(), level.random.nextGaussian() * 0.5, level.random.nextGaussian()).normalize();
             Vec3 p = c.add(d.scale(radius * level.random.nextDouble()));
@@ -322,6 +455,11 @@ public final class StarJump {
             box = new AABB(drive.getBlockPos()).inflate(32.0);
         }
         return level.getEntitiesOfClass(ServerPlayer.class, box);
+    }
+
+    private static List<ServerPlayer> aboard(ServerLevel level, SubLevel ship) {
+        var b = ship.boundingBox();
+        return level.getEntitiesOfClass(ServerPlayer.class, new AABB(b.minX(), b.minY(), b.minZ(), b.maxX(), b.maxY(), b.maxZ()).inflate(16.0));
     }
 
     private static void tell(ServerLevel level, CruiseDriveBlockEntity drive, Component message) {

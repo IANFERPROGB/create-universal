@@ -23,6 +23,8 @@ public final class CreateUniversalClient {
                     dev.createuniversal.client.effects.JumpParticles.StreakProvider::new);
         });
         NeoForge.EVENT_BUS.register(dev.createuniversal.client.effects.JumpEffects.class);
+        NeoForge.EVENT_BUS.register(dev.createuniversal.client.effects.HyperspaceView.class);
+        NeoForge.EVENT_BUS.register(dev.createuniversal.client.effects.JumpTrails.class);
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent e) ->
                 e.registerAboveAll(CreateUniversal.id("jump"), dev.createuniversal.client.effects.JumpEffects::render));
         modBus.addListener(CreateUniversalClient::registerDimensionEffects);
@@ -167,6 +169,7 @@ public final class CreateUniversalClient {
 
     private static void registerDimensionEffects(RegisterDimensionSpecialEffectsEvent event) {
         event.register(CreateUniversal.id("space"), new SpaceSkyEffects());
+        event.register(CreateUniversal.id("hyperspace"), new dev.createuniversal.client.sky.HyperspaceSkyEffects());
         for (dev.createuniversal.space.surface.PlanetSurface surface : dev.createuniversal.space.surface.PlanetSurface.ALL) {
             event.register(surface.dimension().location(), new dev.createuniversal.client.sky.SurfaceSkyEffects(surface));
         }

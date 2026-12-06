@@ -16,6 +16,8 @@ public record TransitionEffectPayload(int kind) implements CustomPacketPayload {
     public static final int REENTRY = 1;
     /** Salto interestelar (1.1.0-alpha.3). */
     public static final int JUMP = 2;
+    /** Entrada en el hiperespacio a mitad del salto (1.1.0-alpha.3.6). */
+    public static final int HYPER_ENTER = 3;
 
     public static final Type<TransitionEffectPayload> TYPE = new Type<>(CreateUniversal.id("transition_effect"));
     public static final StreamCodec<ByteBuf, TransitionEffectPayload> STREAM_CODEC =

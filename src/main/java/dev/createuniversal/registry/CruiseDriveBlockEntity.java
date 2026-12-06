@@ -89,7 +89,7 @@ public class CruiseDriveBlockEntity extends KineticBlockEntity {
         if (level != null && level.isClientSide) {
             return clientCharge;
         }
-        return jumpTarget == null ? 0.0F : jumpCharge / (float) StarJump.CHARGE_TICKS;
+        return jumpTarget == null ? 0.0F : Math.min(1.0F, jumpCharge / (float) StarJump.CHARGE_TICKS);
     }
 
     public void startJump(String target) {

@@ -441,6 +441,7 @@
   "create_universal.jump.countdown": "Jump in %s...",
   "create_universal.jump.cancelled": "Jump cancelled: %s",
   "create_universal.jump.arrived": "Jump complete: %s system, %s light years",
+  "create_universal.jump.hyperspace": "Hyperspace to %s: %s s left",
   "create_universal.jump.core_installed": "Interstellar Core %s installed: range %s light years",
   "create_universal.jump.goggles.core": "Core %s: %s light years, fuel %s / %s mB",
   "create_universal.jump.goggles.charging": "Charging the jump: %s %%",

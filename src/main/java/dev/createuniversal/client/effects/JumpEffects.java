@@ -26,10 +26,13 @@ import java.util.Random;
  * <ol>
  *   <li><b>Carga</b> (20 s): la imagen tiembla cada vez más, los bordes se tiñen de violeta y laten, y en los últimos
  *       segundos empiezan a pasar estelas de estrellas.</li>
- *   <li><b>Salto:</b> túnel de estrellas que salen disparadas del centro, el campo de visión se estira y todo vibra.</li>
+ *   <li><b>Arranque</b> (1 s): las estrellas se estiran desde el centro, el campo de visión se estira y todo vibra.</li>
+ *   <li><b>Hiperespacio</b> (1.1.0-alpha.3.6): destello azul y se abre el túnel en 3D ({@code HyperspaceSky}, {@link
+ *       HyperspaceView}), por el que se puede andar por la nave.</li>
  *   <li><b>Llegada:</b> destello blanco violáceo, sacudida fuerte que se calma y las estelas frenan hasta pararse.</li>
  * </ol>
- * La carga la manda el servidor ({@code JumpChargePayload}); la llegada, el efecto de transición {@code JUMP}.
+ * La carga la manda el servidor ({@code JumpChargePayload}); la entrada y la llegada, los efectos de transición
+ * {@code HYPER_ENTER} y {@code JUMP}. Lo que ven los de fuera lo pinta {@link JumpTrails}.
  */
 public final class JumpEffects {
     private static final int STREAKS = 90;
@@ -75,8 +78,9 @@ public final class JumpEffects {
             return;
         }
         if (progress >= 2.0F) {
+            // Arranque (1.1.0-alpha.3.6): un segundo de estrellas estirándose antes de entrar en el hiperespacio.
             charge = 0.0F;
-            tunnel = 60;
+            tunnel = dev.createuniversal.space.galaxy.StarJump.LAUNCH_TICKS + 4;
             fovPunch = 1.0F;
             shake = 2.2F;
             for (int i = 0; i < STREAKS; i++) {
@@ -88,6 +92,18 @@ public final class JumpEffects {
         }
         charge = progress;
         chargeUpdated = System.currentTimeMillis();
+    }
+
+    /** La nave acaba de entrar en el hiperespacio: destello azul, sacudida y el túnel (HyperspaceSky) se abre. */
+    public static void enterHyperspace() {
+        tunnel = 0;
+        arrival = 0;
+        flash = 0.9F;
+        shake = Math.max(shake, 2.0F);
+        fovPunch = Math.max(fovPunch, 1.0F);
+        Minecraft mc = Minecraft.getInstance();
+        mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.WARDEN_SONIC_BOOM, 0.6F, 0.8F));
+        mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.ILLUSIONER_CAST_SPELL, 0.8F, 0.6F));
     }
 
     /** La nave ya está en el otro sistema. */

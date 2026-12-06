@@ -59,7 +59,10 @@ public final class GalaxyCommands {
                                             .executes(c -> go(c, -1))
                                             .then(Commands.argument("planet", IntegerArgumentType.integer(1, 9))
                                                     .executes(c -> go(c, IntegerArgumentType.getInteger(c, "planet") - 1)))))
-                            .then(Commands.literal("home").executes(GalaxyCommands::home))));
+                            .then(Commands.literal("home").executes(GalaxyCommands::home))
+                            .then(Commands.literal("hyperjump")
+                                    .then(Commands.argument("star", StringArgumentType.word())
+                                            .executes(GalaxyCommands::hyperjump)))));
         }
     }
 
@@ -118,6 +121,45 @@ public final class GalaxyCommands {
     }
 
     /** {@code /cu galaxy home}: de vuelta al sistema solar, en órbita baja de la Tierra. */
+    /**
+     * {@code /cu galaxy hyperjump <estrella>} (1.1.0-alpha.3.6): la nave más cercana (a menos de 1000 bloques) hace el salto
+     * entero, con su arranque, el hiperespacio y la llegada, sin motor, carga ni combustible, y quien lo pide va a bordo.
+     * Para probar y para operadores.
+     */
+    private static int hyperjump(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        net.minecraft.server.level.ServerPlayer player = c.getSource().getPlayerOrException();
+        net.minecraft.server.level.ServerLevel level = player.serverLevel();
+        String target = StringArgumentType.getString(c, "star").toLowerCase(java.util.Locale.ROOT);
+        var container = dev.ryanhcode.sable.api.sublevel.SubLevelContainer.getContainer(level);
+        dev.ryanhcode.sable.sublevel.ServerSubLevel best = null;
+        double bestDist = Double.MAX_VALUE;
+        if (container != null) {
+            for (dev.ryanhcode.sable.sublevel.ServerSubLevel ship : container.getAllSubLevels()) {
+                double d = StarJump.center(ship).distanceTo(player.position());
+                if (!ship.isRemoved() && d < bestDist) {
+                    best = ship;
+                    bestDist = d;
+                }
+            }
+        }
+        if (best == null || bestDist > 1000.0) {
+            MutableComponent msg = Component.translatable("create_universal.jump.not_on_ship");
+            if (best != null) {
+                net.minecraft.world.phys.Vec3 at = StarJump.center(best);
+                msg.append(String.format(java.util.Locale.ROOT, " (%.0f %.0f %.0f, %.0f)", at.x, at.y, at.z, bestDist));
+            }
+            c.getSource().sendFailure(msg);
+            return 0;
+        }
+        Component problem = StarJump.commandJump(level, best, target, player);
+        if (problem != null) {
+            c.getSource().sendFailure(problem);
+            return 0;
+        }
+        c.getSource().sendSuccess(() -> Component.translatable("create_universal.jump.charging", StarJump.name(level.getServer(), target), 1), false);
+        return 1;
+    }
+
     private static int home(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
         ServerLevel space = c.getSource().getServer().getLevel(CUDimensions.SPACE);
