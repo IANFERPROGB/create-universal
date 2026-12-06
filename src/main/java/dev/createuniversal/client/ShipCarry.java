@@ -24,6 +24,9 @@ public final class ShipCarry {
     private static UUID ship;
     private static Vec3 local;
     private static Vec3 lastWorld;
+    private static net.minecraft.world.level.Level lastLevel;
+    /** Más que esto (bloques por tick, 1000 b/s) no es la nave moviéndose sino un salto de sitio. */
+    private static final double MAX_SPEED = 50.0;
     private static int ticks;
     private static int tracked;
 
@@ -33,6 +36,7 @@ public final class ShipCarry {
         ship = shipId;
         local = localPos;
         lastWorld = null;
+        lastLevel = null;
         ticks = 0;
         tracked = 0;
     }
@@ -59,8 +63,16 @@ public final class ShipCarry {
             return;
         }
         Vec3 world = sub.logicalPose().transformPosition(local);
-        Vec3 velocity = lastWorld != null ? world.subtract(lastWorld) : Vec3.ZERO;
+        // La velocidad sale de comparar con el tick anterior, y solo vale en el mismo mundo. Al llegar de un salto
+        // (1.1.0-alpha.3.6), Immersive Portals tiene un momento los dos mundos cargados y la nave (misma UUID) se veía en
+        // el hiperespacio y luego en su destino: salía una "velocidad" de cientos de miles de bloques por tick y el jugador
+        // salía disparado hasta el borde del mundo. Cambio de mundo o salto imposible: sin velocidad.
+        Vec3 velocity = lastWorld != null && player.level() == lastLevel ? world.subtract(lastWorld) : Vec3.ZERO;
+        if (velocity.lengthSqr() > MAX_SPEED * MAX_SPEED) {
+            velocity = Vec3.ZERO;
+        }
         lastWorld = world;
+        lastLevel = player.level();
         // Un poco hacia el suelo de la nave: sin gravedad nada le aprieta, y Sable solo lo coge al notar que lo pisa.
         Vec3 down = sub.logicalPose().transformNormal(new Vec3(0.0, -1.0, 0.0)).scale(0.08);
         player.setPos(world.x, world.y, world.z);

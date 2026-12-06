@@ -172,6 +172,28 @@ public final class HyperTransit extends SavedData {
         }
     }
 
+    /** Más que esto (bloques por tick) no lo alcanza nadie a propósito en el espacio: 4000 b/s. */
+    private static final double MAX_PLAYER_SPEED = 200.0;
+
+    /**
+     * Freno de seguridad (1.1.0-alpha.3.6): en el espacio no hay rozamiento, así que un jugador al que un error le da una
+     * velocidad absurda sigue así para siempre (pasó al llegar de pie de un salto: cientos de miles de bloques por tick,
+     * hasta el borde del mundo, y la velocidad quedaba guardada en el mundo). Se para en seco y se avisa en el registro.
+     */
+    @SubscribeEvent
+    public static void onPlayerTick(net.neoforged.neoforge.event.tick.PlayerTickEvent.Post event) {
+        if (!(event.getEntity() instanceof ServerPlayer player) || !CUDimensions.isSpace(player.level())) {
+            return;
+        }
+        Vec3 v = player.getDeltaMovement();
+        if (v.lengthSqr() > MAX_PLAYER_SPEED * MAX_PLAYER_SPEED) {
+            CreateUniversal.LOGGER.warn("{} iba a {} bloques por tick en {}: se le para", player.getScoreboardName(), Math.round(v.length()),
+                    player.level().dimension().location());
+            player.setDeltaMovement(Vec3.ZERO);
+            player.hurtMarked = true;
+        }
+    }
+
     /** Sale del túnel: la nave aparece en el sistema de destino. */
     private static boolean exit(MinecraftServer server, ServerSubLevelContainer container, ServerSubLevel ship, Transit t) {
         ServerLevel destination = server.getLevel(t.destination);
