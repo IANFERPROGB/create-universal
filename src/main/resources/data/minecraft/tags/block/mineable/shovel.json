@@ -17,6 +17,8 @@
     "create_universal:tholin_dust",
     "create_universal:tholin_sand",
     "create_universal:nitrogen_frost",
-    "create_universal:carbonaceous_regolith"
+    "create_universal:carbonaceous_regolith",
+    "create_universal:planet_soil",
+    "create_universal:planet_soil_dark"
   ]
 }

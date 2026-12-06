@@ -91,6 +91,7 @@ public final class SpaceTransitions {
         SatelliteOrbits.tick(space);
         ShipDestruction.tick(server, space);
         dev.createuniversal.space.surface.SurfaceTransitions.tickWrap(server);
+        dev.createuniversal.space.galaxy.GeneratedTransitions.tick(server);
         SkyShipBroadcaster.tick(server);
         ShipTransfer.tickRemounts();
         ShipTracker.tick();
@@ -174,7 +175,8 @@ public final class SpaceTransitions {
         if (player.isPassenger() || isAboardShip(player, level)) {
             return;
         }
-        if (dev.createuniversal.space.surface.SurfaceTransitions.tickPlayer(player)) {
+        if (dev.createuniversal.space.surface.SurfaceTransitions.tickPlayer(player)
+                || dev.createuniversal.space.galaxy.GeneratedTransitions.tickPlayer(player)) {
             return;
         }
         if (level.dimension() == Level.OVERWORLD && player.getY() >= CUConfig.EXIT_ALTITUDE.get() && !mustLand) {

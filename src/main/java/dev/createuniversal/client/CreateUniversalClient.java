@@ -29,6 +29,8 @@ public final class CreateUniversalClient {
         modBus.addListener((net.neoforged.neoforge.client.event.RegisterGuiLayersEvent e) ->
                 e.registerAboveAll(CreateUniversal.id("jump"), dev.createuniversal.client.effects.JumpEffects::render));
         modBus.addListener(CreateUniversalClient::registerDimensionEffects);
+        modBus.addListener(PlanetBlockColors::registerBlocks);
+        modBus.addListener(PlanetBlockColors::registerItems);
         // Fluidos del salto: la textura del agua de Minecraft teñida con su color.
         modBus.addListener((net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) -> {
             for (dev.createuniversal.registry.CUFluids.Def def : dev.createuniversal.registry.CUFluids.ALL) {
@@ -171,6 +173,7 @@ public final class CreateUniversalClient {
     private static void registerDimensionEffects(RegisterDimensionSpecialEffectsEvent event) {
         event.register(CreateUniversal.id("space"), new SpaceSkyEffects());
         event.register(CreateUniversal.id("hyperspace"), new dev.createuniversal.client.sky.HyperspaceSkyEffects());
+        event.register(CreateUniversal.id("planets"), new dev.createuniversal.client.sky.GeneratedSurfaceSkyEffects());
         for (dev.createuniversal.space.surface.PlanetSurface surface : dev.createuniversal.space.surface.PlanetSurface.ALL) {
             event.register(surface.dimension().location(), new dev.createuniversal.client.sky.SurfaceSkyEffects(surface));
         }

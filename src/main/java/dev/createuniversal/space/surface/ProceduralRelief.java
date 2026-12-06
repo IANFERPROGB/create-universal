@@ -85,6 +85,25 @@ public final class ProceduralRelief {
         return STYLES.containsKey(bodyId);
     }
 
+    /**
+     * Estilo de relieve de un planeta generado según su tipo (1.1.0-alpha.4), tomado de los astros reales que se le
+     * parecen: rocoso como Mercurio, desierto con dunas y volcanes, hielo como Europa o Ganimedes, volcánico como Ío,
+     * abrasado como Venus. Los océanos y la lava, con cuencas anchas que luego se llenan.
+     */
+    public static Style styleFor(dev.createuniversal.space.galaxy.Planet.Kind kind) {
+        //                                   broad pow  mid  bas maxKm relax midCr mare mnt km  shield pits ridge km sharp bands bright fine dunes rough
+        return switch (kind) {
+            case ROCKY -> new Style(1600, 1.0, 450, 14, 500, 0.8, 1.1, 0.3, 0, 0, false, 0, 400, 250, 10, 0, false, 0, 0, 1.0);
+            case DESERT -> new Style(1400, 1.2, 300, 4, 300, 0.7, 0.3, 0.0, 12, 4.0, true, 0, 300, 80, 6, 0, false, 2, 12, 0.8);
+            case ICE -> new Style(400, 1.0, 120, 3, 200, 0.4, 0.2, 0.0, 0, 0, false, 0, 250, 40, 12, 6, false, 8, 0, 0.6);
+            case VOLCANIC -> new Style(900, 1.2, 200, 0, 0, 1.0, 0.05, 0.0, 50, 6.0, false, 80, 0, 0, 0, 0, false, 0, 0, 0.8);
+            case LAVA -> new Style(700, 1.0, 180, 6, 400, 1.0, 0.05, 0.0, 30, 4.0, true, 40, 0, 0, 0, 0, false, 0, 0, 0.7);
+            case SCORCHED -> new Style(1500, 1.6, 250, 0, 0, 0.8, 0.03, 0.0, 25, 3.5, true, 0, 300, 60, 6, 0, false, 3, 0, 0.8);
+            case OCEAN -> new Style(1800, 1.0, 300, 6, 600, 0.6, 0.05, 0.0, 15, 3.0, true, 0, 0, 0, 0, 0, false, 0, 0, 0.7);
+            default -> new Style(1000, 1.0, 300, 4, 200, 0.7, 0.5, 0.0, 0, 0, false, 0, 0, 0, 0, 0, false, 0, 0, 1.0);
+        };
+    }
+
     // ---------------------------------------------------------------- accidentes sobre la esfera
 
     private static final int BASIN = 0;
@@ -121,13 +140,18 @@ public final class ProceduralRelief {
     private final double[][] bandDirs = new double[8][];
 
     public ProceduralRelief(String bodyId, double radiusMeters, double craterDensity, DarkMap dark) {
-        this.id = bodyId;
-        this.style = STYLES.get(bodyId);
+        this(bodyId, STYLES.get(bodyId), bodyId.hashCode() * 0x9E3779B97F4A7C15L, radiusMeters, craterDensity, dark);
+    }
+
+    /** Relieve de un planeta generado (1.1.0-alpha.4): su estilo según el tipo de mundo y su propia semilla. */
+    public ProceduralRelief(String id, Style style, long seed, double radiusMeters, double craterDensity, DarkMap dark) {
+        this.id = id;
+        this.style = style;
         this.radius = radiusMeters;
         this.radiusKm = radiusMeters / 1000.0;
         this.craterDensity = craterDensity;
         this.dark = dark;
-        this.seed = bodyId.hashCode() * 0x9E3779B97F4A7C15L;
+        this.seed = seed;
         this.mapWidth = 2.0 * Math.PI * radiusMeters;
         for (int i = 0; i < CELLS.length; i++) {
             // Un número entero de celdas alrededor del astro: los cráteres casan en la costura del mapa.

@@ -480,5 +480,9 @@
   "create_universal.jump.fuel": "Jump fuel: %s / %s mB",
   "create_universal.jump.screen.fuel": "Fuel: %s / %s mB",
   "create_universal.jump.screen.fuel_label": "Tank",
-  "create_universal.jump.screen.breathable": "breathable air"
+  "create_universal.jump.screen.breathable": "breathable air",
+  "block.create_universal.planet_soil": "Planet soil",
+  "block.create_universal.planet_soil_dark": "Dark planet soil",
+  "block.create_universal.planet_rock": "Planet rock",
+  "block.create_universal.planet_rock_dark": "Dark planet rock"
 }

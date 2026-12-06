@@ -59,6 +59,10 @@ public final class GalaxyCommands {
                                             .executes(c -> go(c, -1))
                                             .then(Commands.argument("planet", IntegerArgumentType.integer(1, 9))
                                                     .executes(c -> go(c, IntegerArgumentType.getInteger(c, "planet") - 1)))))
+                            .then(Commands.literal("land")
+                                    .then(Commands.argument("star", StringArgumentType.word())
+                                            .then(Commands.argument("planet", IntegerArgumentType.integer(1, 9))
+                                                    .executes(c -> { LAND.set(true); try { return go(c, IntegerArgumentType.getInteger(c, "planet") - 1); } finally { LAND.set(false); } }))))
                             .then(Commands.literal("home").executes(GalaxyCommands::home))
                             .then(Commands.literal("hyperjump")
                                     .then(Commands.argument("star", StringArgumentType.word())
@@ -70,6 +74,9 @@ public final class GalaxyCommands {
      * {@code /cu galaxy go <estrella> [n]}: al espacio profundo, al borde del sistema (como llegará el salto) o junto a
      * su planeta número {@code n} (1 = el más cercano a la estrella), yendo a su velocidad.
      */
+    /** {@code /cu galaxy land <estrella> <n>}: como {@code go} con planeta, pero ya a punto de bajar a él. */
+    private static final ThreadLocal<Boolean> LAND = ThreadLocal.withInitial(() -> false);
+
     private static int go(CommandContext<CommandSourceStack> c, int planetIndex) throws CommandSyntaxException {
         ServerPlayer player = c.getSource().getPlayerOrException();
         MinecraftServer server = c.getSource().getServer();
@@ -100,7 +107,8 @@ public final class GalaxyCommands {
             double a = Math.toRadians(40.0);
             Vec3 dir = new Vec3(toStar.x * Math.cos(a) - toStar.z * Math.sin(a), 0.25,
                     toStar.x * Math.sin(a) + toStar.z * Math.cos(a)).normalize();
-            target = center.add(dir.scale(Math.max(body.radius() * 3.2, body.radius() + 400.0)));
+            // Con {@code land} (1.1.0-alpha.4), justo dentro de la altura de entrada: se baja a su superficie al momento.
+            target = center.add(dir.scale(LAND.get() ? body.radius() + 30.0 : Math.max(body.radius() * 3.2, body.radius() + 400.0)));
             look = center.subtract(target);
             motion = system.position(body, time + 1.0).subtract(system.position(body, time - 1.0)).scale(0.5);
         } else {

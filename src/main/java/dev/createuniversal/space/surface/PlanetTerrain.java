@@ -52,6 +52,72 @@ public final class PlanetTerrain {
         this.ceilingY = surface.minY() + surface.height() - 120.0;
     }
 
+    /** Planeta generado (1.1.0-alpha.4): relieve con el estilo de su tipo y zonas claras y oscuras de un ruido sobre la esfera. */
+    private PlanetTerrain(PlanetSurface surface, ProceduralRelief.Style style, long planetSeed) {
+        this.surface = surface;
+        this.width = 512;
+        this.height = 256;
+        this.heights = null;
+        this.albedo = sphereNoise(width, height, planetSeed);
+        this.seed = planetSeed * 0x9E3779B97F4A7C15L;
+        this.relief = new ProceduralRelief(surface.bodyId(), style, planetSeed, surface.radiusMeters(), surface.craterDensity(),
+                this::darknessSmooth);
+        this.floorY = surface.minY() + 48.0;
+        this.ceilingY = surface.minY() + surface.height() - 120.0;
+    }
+
+    /** El terreno de un planeta generado (se guarda por su {@link PlanetSurface#bodyId()}). */
+    public static synchronized PlanetTerrain generated(PlanetSurface surface, ProceduralRelief.Style style, long planetSeed) {
+        return CACHE.computeIfAbsent(surface.bodyId(), id -> new PlanetTerrain(surface, style, planetSeed));
+    }
+
+    /**
+     * Zonas claras y oscuras de un planeta generado: ruido de valor en 3D sobre la esfera (sin costuras ni polos raros),
+     * de unas pocas manchas grandes con bordes de varias escalas. 0 = claro, 255 = oscuro.
+     */
+    private static byte[] sphereNoise(int w, int h, long seed) {
+        byte[] out = new byte[w * h];
+        for (int y = 0; y < h; y++) {
+            double lat = (0.5 - (y + 0.5) / h) * Math.PI;
+            for (int x = 0; x < w; x++) {
+                double lon = ((x + 0.5) / w - 0.5) * Math.PI * 2.0;
+                double cx = Math.cos(lat) * Math.cos(lon);
+                double cy = Math.sin(lat);
+                double cz = Math.cos(lat) * Math.sin(lon);
+                double n = 0.6 * noise3(cx * 2.2, cy * 2.2, cz * 2.2, seed) + 0.28 * noise3(cx * 5.0, cy * 5.0, cz * 5.0, seed + 1)
+                        + 0.12 * noise3(cx * 11.0, cy * 11.0, cz * 11.0, seed + 2);
+                double d = Math.max(0.0, Math.min(1.0, (n - 0.45) * 3.0 + 0.5));
+                out[y * w + x] = (byte) Math.round(d * 255.0);
+            }
+        }
+        return out;
+    }
+
+    private static double noise3(double x, double y, double z, long seed) {
+        long xi = (long) Math.floor(x);
+        long yi = (long) Math.floor(y);
+        long zi = (long) Math.floor(z);
+        double fx = x - xi;
+        double fy = y - yi;
+        double fz = z - zi;
+        fx = fx * fx * (3 - 2 * fx);
+        fy = fy * fy * (3 - 2 * fy);
+        fz = fz * fz * (3 - 2 * fz);
+        double r = 0.0;
+        for (int c = 0; c < 8; c++) {
+            int dx = c & 1;
+            int dy = c >> 1 & 1;
+            int dz = c >> 2 & 1;
+            double w = (dx == 1 ? fx : 1 - fx) * (dy == 1 ? fy : 1 - fy) * (dz == 1 ? fz : 1 - fz);
+            long hsh = (xi + dx) * 0x632BE59BD9B4E019L ^ (yi + dy) * 0x85157AF5L ^ (zi + dz) * 0x1B873593L ^ seed * 0x9E3779B97F4A7C15L;
+            hsh ^= hsh >>> 31;
+            hsh *= 0x94D049BB133111EBL;
+            hsh ^= hsh >>> 29;
+            r += w * ((hsh >>> 11) * 0x1.0p-53);
+        }
+        return r;
+    }
+
     public static synchronized PlanetTerrain get(PlanetSurface surface) {
         return CACHE.computeIfAbsent(surface.bodyId(), id -> load(surface));
     }

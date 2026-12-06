@@ -65,6 +65,13 @@ public final class CUBlocks {
     // Tritón: escarcha de nitrógeno rosada.
     public static final DeferredBlock<Block> NITROGEN_FROST = soil("nitrogen_frost", MapColor.TERRACOTTA_WHITE);
 
+    // Planetas generados (1.1.0-alpha.4): suelo y roca de un solo juego, teñidos con los colores de cada planeta según
+    // dónde estén (PlanetTiles). Las texturas son grises; el color lo pone el cliente.
+    public static final DeferredBlock<Block> PLANET_SOIL = soil("planet_soil", MapColor.TERRACOTTA_LIGHT_GRAY);
+    public static final DeferredBlock<Block> PLANET_SOIL_DARK = soil("planet_soil_dark", MapColor.TERRACOTTA_GRAY);
+    public static final DeferredBlock<Block> PLANET_ROCK = rock("planet_rock", MapColor.STONE);
+    public static final DeferredBlock<Block> PLANET_ROCK_DARK = rock("planet_rock_dark", MapColor.DEEPSLATE);
+
     // Fobos y Deimos (cuerpos sólidos en el espacio): roca carbonácea muy oscura. No se puede romper ni sale en el
     // inventario creativo; es la "piel" de las dos lunas.
     public static final DeferredBlock<MoonletRockBlock> CARBONACEOUS_REGOLITH = unlisted("carbonaceous_regolith",

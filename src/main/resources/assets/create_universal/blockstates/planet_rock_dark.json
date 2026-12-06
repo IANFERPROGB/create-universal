@@ -1,0 +1,21 @@
+{
+  "variants": {
+    "": [
+      {
+        "model": "create_universal:block/planet_rock_dark"
+      },
+      {
+        "model": "create_universal:block/planet_rock_dark",
+        "y": 90
+      },
+      {
+        "model": "create_universal:block/planet_rock_dark",
+        "y": 180
+      },
+      {
+        "model": "create_universal:block/planet_rock_dark",
+        "y": 270
+      }
+    ]
+  }
+}

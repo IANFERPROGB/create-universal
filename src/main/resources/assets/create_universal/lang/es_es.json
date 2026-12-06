@@ -480,5 +480,9 @@
   "create_universal.jump.fuel": "Combustible de salto: %s / %s mB",
   "create_universal.jump.screen.fuel": "Combustible: %s / %s mB",
   "create_universal.jump.screen.fuel_label": "Depósito",
-  "create_universal.jump.screen.breathable": "aire respirable"
+  "create_universal.jump.screen.breathable": "aire respirable",
+  "block.create_universal.planet_soil": "Suelo de planeta",
+  "block.create_universal.planet_soil_dark": "Suelo oscuro de planeta",
+  "block.create_universal.planet_rock": "Roca de planeta",
+  "block.create_universal.planet_rock_dark": "Roca oscura de planeta"
 }

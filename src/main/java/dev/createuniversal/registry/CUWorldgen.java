@@ -15,6 +15,7 @@ public final class CUWorldgen {
 
     static {
         GENERATORS.register("planet", () -> PlanetChunkGenerator.CODEC);
+        GENERATORS.register("generated_planets", () -> dev.createuniversal.space.surface.GeneratedPlanetsGenerator.CODEC);
     }
 
     private CUWorldgen() {}

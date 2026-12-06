@@ -36,6 +36,7 @@ public final class CreateUniversal {
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.galaxy.GalaxyCommands.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.galaxy.StarCells.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.galaxy.HyperTransit.class);
+        NeoForge.EVENT_BUS.register(dev.createuniversal.space.galaxy.PlanetTiles.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.SpaceGate.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.ShipDestruction.class);
         NeoForge.EVENT_BUS.register(dev.createuniversal.space.DebrisSites.class);
@@ -94,6 +95,8 @@ public final class CreateUniversal {
                 dev.createuniversal.network.JumpRequestPayload.STREAM_CODEC, dev.createuniversal.network.JumpRequestPayload::handle);
         event.registrar("1").playToClient(dev.createuniversal.network.JumpTrailPayload.TYPE,
                 dev.createuniversal.network.JumpTrailPayload.STREAM_CODEC, dev.createuniversal.network.JumpTrailPayload::handle);
+        event.registrar("1").playToClient(dev.createuniversal.network.PlanetTilesPayload.TYPE,
+                dev.createuniversal.network.PlanetTilesPayload.STREAM_CODEC, dev.createuniversal.network.PlanetTilesPayload::handle);
         event.registrar("1").playToClient(dev.createuniversal.network.ShipSyncPayload.TYPE,
                 dev.createuniversal.network.ShipSyncPayload.STREAM_CODEC, dev.createuniversal.network.ShipSyncPayload::handle);
         event.registrar("1").playToClient(dev.createuniversal.network.HyperspacePayload.TYPE,

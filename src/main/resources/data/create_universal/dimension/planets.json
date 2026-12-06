@@ -1,0 +1,10 @@
+{
+  "type": "create_universal:planets",
+  "generator": {
+    "type": "create_universal:generated_planets",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "create_universal:planets"
+    }
+  }
+}

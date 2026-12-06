@@ -1,0 +1,17 @@
+{
+  "dimension": "create_universal:planets",
+  "priority": 0,
+  "universal_drag": 0,
+  "base_gravity": [
+    0,
+    -9.81,
+    0
+  ],
+  "base_pressure": 1.0,
+  "magnetic_north": [
+    0,
+    0,
+    0
+  ],
+  "ignore_chunks": true
+}

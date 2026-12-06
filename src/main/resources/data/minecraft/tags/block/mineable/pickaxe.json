@@ -29,6 +29,8 @@
     "create_universal:gravity_stabilizer",
     "create_universal:holo_projector",
     "create_universal:ship_assistant",
-    "create_universal:cruise_drive"
+    "create_universal:cruise_drive",
+    "create_universal:planet_rock",
+    "create_universal:planet_rock_dark"
   ]
 }

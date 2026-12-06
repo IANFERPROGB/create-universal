@@ -102,7 +102,7 @@ public final class PlanetChunkGenerator extends ChunkGenerator {
         return dk + (n - 0.5) * 0.45 > 0.5;
     }
 
-    private static double valueNoise(double x, double z, long salt) {
+    static double valueNoise(double x, double z, long salt) {
         long xi = (long) Math.floor(x);
         long zi = (long) Math.floor(z);
         double fx = x - xi;
